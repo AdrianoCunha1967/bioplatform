@@ -82,19 +82,33 @@ class _TokenResponse(GoogleResponse):
         return self._data
 
 
-def _read_bounded(response, limit):
-    chunks = []
+def _stream_bounded(response, limit, write, validate=lambda: None):
     size = 0
     while True:
-        chunk = response.raw.read(min(65536, limit - size + 1))
-        if type(chunk) is not bytes:
+        validate()
+        read_size = min(65536, limit - size + 1)
+        chunk = response.raw.read(read_size)
+        validate()
+        if type(chunk) is not bytes or len(chunk) > read_size:
             raise DocumentAccessError('invalid response body') from None
         if not chunk:
-            return b''.join(chunks)
+            return
         size += len(chunk)
         if size > limit:
             raise DocumentAccessError('response exceeds byte limit') from None
+        written = write(chunk)
+        validate()
+        if type(written) is not int or written != len(chunk):
+            raise DocumentAccessError('incomplete stage write') from None
+
+
+def _read_bounded(response, limit, validate=lambda: None):
+    chunks = []
+    def write(chunk):
         chunks.append(chunk)
+        return len(chunk)
+    _stream_bounded(response, limit, write, validate)
+    return b''.join(chunks)
 
 
 class _CloseUnauthorized:
@@ -372,6 +386,8 @@ class AuthorizedDriveTransport:
         self._session = session
         self._bound_credential = session.credentials
         self._bound_auth_request = session._auth_request
+        self._bound_policy = session._auth_request._policy
+        self._bound_lookups = session._auth_request._lookups
         self._timeout = timeout
         self._closed = False
         self._close_failed = False
@@ -400,13 +416,13 @@ class AuthorizedDriveTransport:
         self._closed = True
         failed = False
         interruption = None
-        lookups = self._bound_auth_request._lookups
+        lookups = self._bound_lookups
         if lookups is not None:
             deadline = time.monotonic() + min(self._timeout, 3)
             try:
                 if not lookups.stop(max(0, deadline - time.monotonic())):
                     failed = True
-                if self._bound_auth_request._policy is not None:
+                if self._bound_policy is not None:
                     worker = self._bound_credential._rab_manager.refresh_manager._worker
                     if worker is not None:
                         if worker is threading.current_thread():
@@ -439,21 +455,34 @@ class AuthorizedDriveTransport:
         raise DocumentAccessError('transport close failed') from None
 
     def get(self, path, *, params, max_bytes):
+        return self._request(path, params=params, max_bytes=max_bytes)
+
+    def stream_to(self, path, *, params, max_bytes, write):
+        if not callable(write):
+            raise DocumentAccessError('invalid stage writer') from None
+        return self._request(path, params=params, max_bytes=max_bytes, write=write)
+
+    def _request(self, path, *, params, max_bytes, write=None):
         with self._lock:
             if self._inflight:
                 raise DocumentAccessError('reentrant transport request') from None
             self._inflight = True
             try:
-                return self._get(path, params=params, max_bytes=max_bytes)
+                return self._get(path, params=params, max_bytes=max_bytes, write=write)
             finally:
                 self._inflight = False
 
-    def _get(self, path, *, params, max_bytes):
+    def _validate_session(self):
         if (self._closed or not _secure_session(self._session)
                 or self._session.credentials is not self._bound_credential
                 or self._session._auth_request is not self._bound_auth_request
-                or self._bound_auth_request._session is not self._owned_auth_session):
+                or self._bound_auth_request._session is not self._owned_auth_session
+                or self._bound_auth_request._policy is not self._bound_policy
+                or self._bound_auth_request._lookups is not self._bound_lookups):
             raise DocumentAccessError('invalid transport configuration') from None
+
+    def _get(self, path, *, params, max_bytes, write=None):
+        self._validate_session()
         if type(path) is not str or re.fullmatch(r'files(?:/[A-Za-z0-9_-]{1,256}(?:/(?:export|permissions))?)?', path) is None:
             raise DocumentAccessError('unsupported Drive resource') from None
         if type(max_bytes) is not int or not 1 <= max_bytes <= 64 * 1024 * 1024:
@@ -485,7 +514,18 @@ class AuthorizedDriveTransport:
                 encoding = response.headers.get('Content-Encoding', '').strip().lower()
                 if encoding not in ('', 'identity'):
                     raise DocumentAccessError('unsupported content encoding') from None
-                return _read_bounded(response, max_bytes)
+                regional_header = response.request.headers.get('x-allowed-locations') if policy is not None else None
+                def validate():
+                    # User writers and response readers may change shared state.
+                    # These sequential checks are not an atomic provider/sink boundary.
+                    self._validate_session()
+                    if policy is not None and (
+                            response.request.headers.get('x-allowed-locations') != regional_header
+                            or not _boundary_ready(self._bound_credential, {'x-allowed-locations':regional_header})):
+                        raise DocumentAccessError('regional boundary unavailable') from None
+                if write is None:
+                    return _read_bounded(response, max_bytes, validate)
+                return _stream_bounded(response, max_bytes, write, validate)
         except Exception:
             pass
         raise DocumentAccessError('Drive request failed or response rejected') from None
