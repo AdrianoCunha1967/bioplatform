@@ -1,0 +1,106 @@
+{
+  "schema": "bioplatform.migration-inventory.v1",
+  "policy": "narrow whitelist; deny all imports not individually listed and accepted",
+  "source_root": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027",
+  "baseline": {
+    "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M00-BASELINE.json",
+    "sha256": "b6b6c17555d99b7de2baf52ef1728191eb9f4bd843e8e8e21916f1f673be2ed1",
+    "bytes": 48987
+  },
+  "original_candidate_count": 223,
+  "original_candidates_automatically_eligible": false,
+  "sources": [
+    {
+      "kind": "frozen_master",
+      "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/docs/BIOPLATFORM-MASTER-M1-20261031.md",
+      "sha256": "345bdf5dc4901d6211dfb8d6c745045e937b0eda633f4ffb465c85abffdf7803",
+      "bytes": 84644,
+      "classification": "reference_only",
+      "imported": false
+    },
+    {
+      "kind": "planning_manifest",
+      "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/docs/bioplatform-master-m1-20261031/MANIFEST.json",
+      "sha256": "9f53c6745128f1b125d024f331ac4de17ab93e8d79c6f6d267e5c506851a0b8b",
+      "bytes": 12359,
+      "classification": "reference_only",
+      "imported": false
+    },
+    {
+      "kind": "execution_baseline",
+      "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M00-BASELINE.json",
+      "sha256": "b6b6c17555d99b7de2baf52ef1728191eb9f4bd843e8e8e21916f1f673be2ed1",
+      "bytes": 48987,
+      "classification": "reference_only",
+      "imported": false
+    },
+    {
+      "kind": "m00_acceptance",
+      "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M00-ACCEPTANCE.json",
+      "sha256": "4dac72ea88f241b33b97de5dadd86a9dfec143af8fe11cc321e499650c1cef53",
+      "bytes": 1326,
+      "classification": "reference_only",
+      "imported": false
+    },
+    {
+      "kind": "m00_inventory",
+      "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M00-INVENTORY.json",
+      "sha256": "91af51aff8516fd6cf6daa0e2bdebf73e212006234ae76fac7060b6c3400f257",
+      "bytes": 9028,
+      "classification": "reference_only",
+      "imported": false
+    },
+    {
+      "kind": "approved_source_policy",
+      "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/docs/CONTEXT7-SOURCE-POLICY.md",
+      "sha256": "8dae5729418fd8873905bcca3c51f2ed878db3b9fbcfdbfeb6ce4f69afc8f5c2",
+      "bytes": 5400,
+      "classification": "approved_exact_policy_copy",
+      "imported": true,
+      "destination": "docs/source-policy/CONTEXT7-SOURCE-POLICY.md"
+    },
+    {
+      "kind": "financial_handoff",
+      "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/docs/bioplatform-master-m1-20261031/HANDOFF-CONTABILIDADE.md",
+      "sha256": "79f83a0237561a949acf1503f28b6f14bdea43340e1a7be25eea4ab985aae424",
+      "bytes": 7135,
+      "classification": "reference_only",
+      "imported": false,
+      "proposed_destination": "docs/procedures/finance/",
+      "migration_gate": "individual provenance, rights, version, secrets and destination review; assigned owner acceptance"
+    },
+    {
+      "kind": "environmental_method",
+      "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/docs/BIOLAW-FRAMEWORK-OPERACIONAL-v3-20261030.md",
+      "sha256": "f914d650dde94adaf74ea545eba98218dec23dfb52236254c706bcd0f059f43d",
+      "bytes": 30880,
+      "classification": "reference_only",
+      "imported": false,
+      "proposed_destination": "docs/procedures/environmental/",
+      "migration_gate": "individual provenance, rights, version, secrets and destination review; assigned owner acceptance"
+    },
+    {
+      "kind": "workflow_protocol",
+      "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/docs/AGENT-WORKFLOW-PROTOCOL.md",
+      "sha256": "c8a9a1b7d7845fc6198ed995c09dd6665563d1d6ce55c7dddcaf847fcbecaca2",
+      "bytes": 13530,
+      "classification": "reference_only",
+      "imported": false,
+      "proposed_destination": "contracts/",
+      "migration_gate": "individual provenance, rights, version, secrets and destination review; assigned owner acceptance"
+    }
+  ],
+  "excluded_automatic_imports": [
+    "audio",
+    "PDF",
+    "customer data",
+    "env files",
+    "global configuration or identities",
+    "credentials",
+    "snapshots and backups",
+    "existing application source code",
+    "complete planning/source copies"
+  ],
+  "new_documents": "Authored locally from accepted Master/M03 boundary; references do not authorize external effects.",
+  "transport_state": "local_manifest_only; portable sanitized package remains a reviewed gate"
+}

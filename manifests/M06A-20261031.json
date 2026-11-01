@@ -1,0 +1,145 @@
+{
+  "schema": "bioplatform.local-stage-manifest.v1",
+  "stage": "M06A offline reviewed",
+  "created_at_utc": "2026-10-31T22:42:40.757289+00:00",
+  "root": "/home/aiops/workspace/bioplatform-master-m1-20261031",
+  "git_commit": null,
+  "remote": null,
+  "deployment": false,
+  "snapshot_note": "Root MANIFEST.json is historical M03 snapshot; this file describes the expanded local tree.",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "896724216e79c568faf93fe0d8d062d50e6694edb0dc2da8fff424b68e3d40fd",
+      "bytes": 696
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "4fd90d8fb52015ff718ac5b20c9ae752f97fcfe3391d1c926a49ff6bf564cd7d",
+      "bytes": 5357
+    },
+    {
+      "path": "MANIFEST.json",
+      "sha256": "6274221a04eebef707bd4b4243a473a1267ccfffbdd45934e3e6348cbdf218c0",
+      "bytes": 2972
+    },
+    {
+      "path": "README.md",
+      "sha256": "01715d0455d7ab4d869be722cb9a249723b8e9e65f1fbf70f4c66108bbeb53bf",
+      "bytes": 3425
+    },
+    {
+      "path": "STATUS.json",
+      "sha256": "aae3742af95e8d533b63b0a351b5400e45026990326794706b8c70a6b7d323b9",
+      "bytes": 1952
+    },
+    {
+      "path": "contracts/common/effect-intent.schema.json",
+      "sha256": "79208b8329d0e9bffa36d1ba3871eddb253b07b043f919fa3585f0cd104a0f4d",
+      "bytes": 5745
+    },
+    {
+      "path": "contracts/common/execution-receipt.schema.json",
+      "sha256": "f921c22a0fabffbc9d1ef13c85fa88b60e44929358418ec17a05b743ac649ec4",
+      "bytes": 4269
+    },
+    {
+      "path": "contracts/common/work-package.schema.json",
+      "sha256": "cd716834236d3d5e70b6227b10f67ec35ba770e61a611685eb08b281ef15f178",
+      "bytes": 5615
+    },
+    {
+      "path": "deploy/inventory/targets.example.json",
+      "sha256": "8019b819e48f3340376bc56685af87372219d82cebe82e74066cbc4b1d1b2f46",
+      "bytes": 1396
+    },
+    {
+      "path": "deploy/migrations/integration/001_integration_events_effects.sql",
+      "sha256": "4b9b00c9b5bd43855efd84281480bbefa5e2580e271c9a37cb5013c5b00b7df5",
+      "bytes": 5604
+    },
+    {
+      "path": "docs/architecture/COMMON-CONTRACTS.md",
+      "sha256": "64e2b233648c5402b3dacbfedafaee0f5df1478a4a0e8436348fa121efd2f6ce",
+      "bytes": 9673
+    },
+    {
+      "path": "docs/architecture/POSTGRES-TRANSACTION-CONTRACT.md",
+      "sha256": "1db797408511f1dd0f39f64b7f08fca147db5ebf2bba6fc627c9c1d959cf71b7",
+      "bytes": 22035
+    },
+    {
+      "path": "docs/architecture/REPOSITORY-BOUNDARIES.md",
+      "sha256": "fb9cfe99b43fb6428c33853bf67cd6630938d8380f96cbf77cb4d5dcd5e2b001",
+      "bytes": 2451
+    },
+    {
+      "path": "docs/architecture/SYSTEM-OWNERSHIP.md",
+      "sha256": "12ba387e046a4b53af748c6dd64a5d8e21c8fa2e69850d2f805b26b43a0e519a",
+      "bytes": 2624
+    },
+    {
+      "path": "docs/architecture/architecture.mmd",
+      "sha256": "3b5d88cbee68f91296b943bf0952e003cfd198214cfdcc42dc6dde1dc3dab9d0",
+      "bytes": 1221
+    },
+    {
+      "path": "docs/planning/MASTER-SOURCE.json",
+      "sha256": "14a60510b44ccd02b56bce8a5f1683f84a889f6df7f8ffd5b6623623e825e591",
+      "bytes": 2230
+    },
+    {
+      "path": "docs/runbooks/RELEASE-GATES.md",
+      "sha256": "a2827c10c3b4aa3313bc9078ade718ba90a6c7f555a152821cb51c69d1edcebb",
+      "bytes": 3220
+    },
+    {
+      "path": "docs/source-policy/CONTEXT7-SOURCE-POLICY.md",
+      "sha256": "8dae5729418fd8873905bcca3c51f2ed878db3b9fbcfdbfeb6ce4f69afc8f5c2",
+      "bytes": 5400
+    },
+    {
+      "path": "integrations/__init__.py",
+      "sha256": "f86eeb5a082f353c161f438e340b222acbc87c64db4d193118a8826f4d14b517",
+      "bytes": 73
+    },
+    {
+      "path": "integrations/common/__init__.py",
+      "sha256": "2d6f029e53255af155af8569af4b7cff70b54dd71b6a404f94cbfb6bb57f4b90",
+      "bytes": 480
+    },
+    {
+      "path": "integrations/common/protocol.py",
+      "sha256": "452bdd375ec91ed2ab4c9e780fad40d34bf0bacfa388b3dc381aef8fb3becde1",
+      "bytes": 10443
+    },
+    {
+      "path": "migration/INVENTORY.json",
+      "sha256": "07d109816757fc8db0afcb2ba14478df05e00f0cf6a20819a3b1cfc333d64bd9",
+      "bytes": 4835
+    },
+    {
+      "path": "scripts/verify-local.py",
+      "sha256": "81d0d842f4453868b3e93133541938b292ed1d610ddc408abbb5b8a5a2223c76",
+      "bytes": 8932
+    },
+    {
+      "path": "tests/__init__.py",
+      "sha256": "71015ca1301e06984ec816c23b9082e946fe503e4e08a6e649aa5995854668e4",
+      "bytes": 40
+    },
+    {
+      "path": "tests/common/__init__.py",
+      "sha256": "a12a57c25c3cc9ca2ce8cb84f2fc66cb1def8162b476144304d2b029b9df8c01",
+      "bytes": 44
+    },
+    {
+      "path": "tests/common/test_protocol.py",
+      "sha256": "39267cc8289e5eb399a7b36c0bcfb6866b13c7d8c2b990808f945d1a87e5fef5",
+      "bytes": 19542
+    }
+  ],
+  "self_excluded": "manifests/M06A-20261031.json",
+  "external_review": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M06A-OFFLINE-ACCEPTANCE.json",
+  "scope_limit": "Integrity checksums only, not authorship signature or runtime proof."
+}

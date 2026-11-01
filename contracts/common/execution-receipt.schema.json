@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bioplatform:execution-receipt:v1",
+  "title": "ExecutionReceipt — common offline contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "receipt_id",
+    "intent_id",
+    "tenant_id",
+    "state",
+    "occurred_at",
+    "procedure_version",
+    "implementation_version",
+    "external_refs",
+    "evidence_refs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bioplatform.execution-receipt.v1"
+    },
+    "receipt_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?![\\s\\S])",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "intent_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?![\\s\\S])",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "tenant_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$(?![\\s\\S])",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "prepared",
+        "validated",
+        "awaiting_authorization",
+        "authorized",
+        "dispatched",
+        "confirmed",
+        "outcome_unknown",
+        "failed_confirmed",
+        "reconciled",
+        "rejected",
+        "expired"
+      ],
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:Z|\\+00:00)$(?![\\s\\S])",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "procedure_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:[\\s\\S]*\\S)?$(?![\\s\\S])",
+      "maxLength": 128,
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "implementation_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:[\\s\\S]*\\S)?$(?![\\s\\S])",
+      "maxLength": 128,
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "external_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "system",
+          "id"
+        ],
+        "properties": {
+          "system": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "allOf": [
+              {
+                "not": {
+                  "pattern": "\\u0000"
+                }
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "allOf": [
+              {
+                "not": {
+                  "pattern": "\\u0000"
+                }
+              }
+            ]
+          }
+        },
+        "propertyNames": {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "allOf": [
+          {
+            "not": {
+              "pattern": "\\u0000"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$comment": "Sanitized references only. No secret or full financial payload belongs in this record or referenced diagnostic text. Schema checks cannot detect secrets hidden in arbitrary strings, verify evidence existence, native authority or durable delivery. Project PostgreSQL JSONB/text compatibility subset: U+0000 is forbidden in every string and object key; reject without stripping or sanitizing original sources.",
+  "propertyNames": {
+    "not": {
+      "pattern": "\\u0000"
+    }
+  }
+}

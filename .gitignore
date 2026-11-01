@@ -1,0 +1,55 @@
+# Secrets and local identity material
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+# Caches and generated dependencies
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+.mypy_cache/
+node_modules/
+.venv/
+venv/
+# Model weights and binary source/customer material
+models/
+*.safetensors
+*.gguf
+*.onnx
+*.pt
+*.pth
+*.mp3
+*.mp4
+*.m4a
+*.wav
+*.ogg
+*.pdf
+client-data/
+customer-data/
+private-data/
+# Local backups and runtime payloads; procedures/source remain versionable
+backups/
+local-backups/
+*.bak
+*.backup
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+runtime/
+logs/
+*.log
+evidence/private/
+evidence/payloads/
+evidence/runtime/

@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bioplatform:documents:evidence-span:v1",
+  "title": "EvidenceSpan: exact capture binding and extractor provenance",
+  "description": "Python validation also enforces real UTC dates, common JSON bounds, trimmed metadata, positive box area, increasing time and capture equality. Decimal coordinates are strings. Coordinates use extractor-native units documented by the trusted extractor version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document",
+    "method",
+    "extractor_version",
+    "page",
+    "excerpt",
+    "coordinates",
+    "time_start",
+    "time_end"
+  ],
+  "properties": {
+    "document": {
+      "$ref": "urn:bioplatform:documents:document-ref:v1"
+    },
+    "method": {
+      "enum": [
+        "text",
+        "coordinates",
+        "transcript"
+      ]
+    },
+    "extractor_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "page": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      ]
+    },
+    "excerpt": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000]*\\S[^\\u0000]*$"
+        }
+      ]
+    },
+    "coordinates": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+          }
+        }
+      ]
+    },
+    "time_start": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+        }
+      ]
+    },
+    "time_end": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "method": {
+          "const": "text"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000]*\\S[^\\u0000]*$"
+        },
+        "coordinates": {
+          "type": "null"
+        },
+        "time_start": {
+          "type": "null"
+        },
+        "time_end": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "coordinates"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "coordinates": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+          }
+        },
+        "time_start": {
+          "type": "null"
+        },
+        "time_end": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "transcript"
+        },
+        "page": {
+          "type": "null"
+        },
+        "coordinates": {
+          "type": "null"
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000]*\\S[^\\u0000]*$"
+        },
+        "time_start": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+        },
+        "time_end": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+        }
+      }
+    }
+  ]
+}

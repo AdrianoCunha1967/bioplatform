@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bioplatform:effect-intent:v1",
+  "title": "EffectIntent — common offline contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "intent_id",
+    "tenant_id",
+    "operation_type",
+    "idempotency_key",
+    "payload",
+    "payload_sha256",
+    "procedure_version",
+    "created_at",
+    "state",
+    "version",
+    "authorization_ref"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bioplatform.effect-intent.v1"
+    },
+    "intent_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$(?![\\s\\S])",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "tenant_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$(?![\\s\\S])",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "operation_type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{0,127}$(?![\\s\\S])",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:[\\s\\S]*\\S)?$(?![\\s\\S])",
+      "maxLength": 256,
+      "allOf": [
+        {
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*$(?![\\s\\S])"
+        },
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/jsonValue"
+      },
+      "propertyNames": {
+        "not": {
+          "pattern": "\\u0000"
+        }
+      }
+    },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$(?![\\s\\S])",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "procedure_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:[\\s\\S]*\\S)?$(?![\\s\\S])",
+      "maxLength": 128,
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:Z|\\+00:00)$(?![\\s\\S])",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "prepared",
+        "validated",
+        "awaiting_authorization",
+        "authorized",
+        "dispatched",
+        "confirmed",
+        "outcome_unknown",
+        "failed_confirmed",
+        "reconciled",
+        "rejected",
+        "expired"
+      ],
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "authorization_ref": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S(?:[\\s\\S]*\\S)?$(?![\\s\\S])",
+          "maxLength": 256,
+          "allOf": [
+            {
+              "not": {
+                "pattern": "\\u0000"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "jsonValue": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "string",
+          "allOf": [
+            {
+              "not": {
+                "pattern": "\\u0000"
+              }
+            }
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/jsonValue"
+          },
+          "propertyNames": {
+            "not": {
+              "pattern": "\\u0000"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$comment": "Application checks additionally enforce SHA256 equality, strict integer lexical input (including rejection of 1.0), duplicate-key rejection, valid Unicode scalar values, at most 32 nested payload containers and 1048576 canonical payload bytes. A reference is syntactic evidence, never native approval authority. Project PostgreSQL JSONB/text compatibility subset: U+0000 is forbidden in every string and object key; reject without stripping or sanitizing original sources.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "authorized",
+              "dispatched",
+              "confirmed",
+              "outcome_unknown",
+              "failed_confirmed",
+              "reconciled"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "authorization_ref": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$(?![\\s\\S])",
+            "maxLength": 256,
+            "allOf": [
+              {
+                "not": {
+                  "pattern": "\\u0000"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "propertyNames": {
+    "not": {
+      "pattern": "\\u0000"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "bioplatform.master-source.v1",
+  "master_version": "M1-20261031",
+  "master": {
+    "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/docs/BIOPLATFORM-MASTER-M1-20261031.md",
+    "sha256": "345bdf5dc4901d6211dfb8d6c745045e937b0eda633f4ffb465c85abffdf7803",
+    "bytes": 84644
+  },
+  "planning_manifest": {
+    "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/docs/bioplatform-master-m1-20261031/MANIFEST.json",
+    "sha256": "9f53c6745128f1b125d024f331ac4de17ab93e8d79c6f6d267e5c506851a0b8b",
+    "bytes": 12359
+  },
+  "execution_baseline": {
+    "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M00-BASELINE.json",
+    "sha256": "b6b6c17555d99b7de2baf52ef1728191eb9f4bd843e8e8e21916f1f673be2ed1",
+    "bytes": 48987
+  },
+  "m00_acceptance": {
+    "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M00-ACCEPTANCE.json",
+    "sha256": "4dac72ea88f241b33b97de5dadd86a9dfec143af8fe11cc321e499650c1cef53",
+    "bytes": 1326
+  },
+  "m00_inventory": {
+    "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M00-INVENTORY.json",
+    "sha256": "91af51aff8516fd6cf6daa0e2bdebf73e212006234ae76fac7060b6c3400f257",
+    "bytes": 9028
+  },
+  "approved_source_policy": {
+    "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/docs/CONTEXT7-SOURCE-POLICY.md",
+    "sha256": "8dae5729418fd8873905bcca3c51f2ed878db3b9fbcfdbfeb6ce4f69afc8f5c2",
+    "bytes": 5400
+  },
+  "activation": {
+    "activated": true,
+    "at_utc": "2026-10-31T21:52:37.353565+00:00",
+    "authority": "explicit owner activation, recorded by coordinator; M00 acceptance releases local M03 only",
+    "reference": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M00-ACCEPTANCE.json"
+  },
+  "planning_snapshot_state": "frozen; historical planning_only_not_activated is not a live execution queue",
+  "source_material_copied": false,
+  "approved_policy_exception": "docs/source-policy/CONTEXT7-SOURCE-POLICY.md copied byte-for-byte only"
+}

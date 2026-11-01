@@ -1,0 +1,91 @@
+{
+  "schema": "bioplatform.local-content-manifest.v1",
+  "scope": "M03 local preparation only; no commit, remote or deployment",
+  "root": "/home/aiops/workspace/bioplatform-master-m1-20261031",
+  "algorithm": "SHA-256 over exact file bytes",
+  "excluded_from_self_hash": [
+    "MANIFEST.json"
+  ],
+  "external_anchor": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/.superpowers/sdd/BIOPLATFORM-MASTER-M1-20261031/M03-REPORT.json",
+  "integrity_note": "Checksums are not cryptographic authorship signatures. No existing Git metadata copied.",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 696,
+      "sha256": "896724216e79c568faf93fe0d8d062d50e6694edb0dc2da8fff424b68e3d40fd",
+      "mode": "0o600"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 3945,
+      "sha256": "5856d0a85d4d7831bd70abae405340e4de99b893e30374c7754be618ecb57be0",
+      "mode": "0o600"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2955,
+      "sha256": "12cddc576addeeae75de68221ff6c4fce3069330d11bf5109b9263eaf0ab582b",
+      "mode": "0o600"
+    },
+    {
+      "path": "STATUS.json",
+      "bytes": 1333,
+      "sha256": "11bba06e5a4f3be1f6c9433e3ae95a7ef8a7a5ad003b7ac1d06db97cac2888d8",
+      "mode": "0o600"
+    },
+    {
+      "path": "deploy/inventory/targets.example.json",
+      "bytes": 1396,
+      "sha256": "8019b819e48f3340376bc56685af87372219d82cebe82e74066cbc4b1d1b2f46",
+      "mode": "0o600"
+    },
+    {
+      "path": "docs/architecture/REPOSITORY-BOUNDARIES.md",
+      "bytes": 2451,
+      "sha256": "fb9cfe99b43fb6428c33853bf67cd6630938d8380f96cbf77cb4d5dcd5e2b001",
+      "mode": "0o600"
+    },
+    {
+      "path": "docs/architecture/SYSTEM-OWNERSHIP.md",
+      "bytes": 2624,
+      "sha256": "12ba387e046a4b53af748c6dd64a5d8e21c8fa2e69850d2f805b26b43a0e519a",
+      "mode": "0o600"
+    },
+    {
+      "path": "docs/architecture/architecture.mmd",
+      "bytes": 1221,
+      "sha256": "3b5d88cbee68f91296b943bf0952e003cfd198214cfdcc42dc6dde1dc3dab9d0",
+      "mode": "0o600"
+    },
+    {
+      "path": "docs/planning/MASTER-SOURCE.json",
+      "bytes": 2230,
+      "sha256": "14a60510b44ccd02b56bce8a5f1683f84a889f6df7f8ffd5b6623623e825e591",
+      "mode": "0o600"
+    },
+    {
+      "path": "docs/runbooks/RELEASE-GATES.md",
+      "bytes": 3220,
+      "sha256": "a2827c10c3b4aa3313bc9078ade718ba90a6c7f555a152821cb51c69d1edcebb",
+      "mode": "0o600"
+    },
+    {
+      "path": "docs/source-policy/CONTEXT7-SOURCE-POLICY.md",
+      "bytes": 5400,
+      "sha256": "8dae5729418fd8873905bcca3c51f2ed878db3b9fbcfdbfeb6ce4f69afc8f5c2",
+      "mode": "0o600"
+    },
+    {
+      "path": "migration/INVENTORY.json",
+      "bytes": 4835,
+      "sha256": "07d109816757fc8db0afcb2ba14478df05e00f0cf6a20819a3b1cfc333d64bd9",
+      "mode": "0o600"
+    },
+    {
+      "path": "scripts/verify-local.py",
+      "bytes": 8932,
+      "sha256": "81d0d842f4453868b3e93133541938b292ed1d610ddc408abbb5b8a5a2223c76",
+      "mode": "0o600"
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bioplatform:work-package:v1",
+  "title": "WorkPackage — common offline contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task_id",
+    "master_version",
+    "tenant_id",
+    "owner",
+    "depends_on",
+    "write_scope",
+    "acceptance",
+    "input_refs",
+    "budget_ref",
+    "state",
+    "native_ids"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bioplatform.work-package.v1"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "master_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "tenant_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$(?![\\s\\S])",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "allOf": [
+          {
+            "not": {
+              "pattern": "\\u0000"
+            }
+          }
+        ]
+      },
+      "uniqueItems": true
+    },
+    "write_scope": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "allOf": [
+          {
+            "not": {
+              "pattern": "\\u0000"
+            }
+          }
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "acceptance": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "allOf": [
+          {
+            "not": {
+              "pattern": "\\u0000"
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "input_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "allOf": [
+          {
+            "not": {
+              "pattern": "\\u0000"
+            }
+          }
+        ]
+      }
+    },
+    "budget_ref": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "allOf": [
+            {
+              "not": {
+                "pattern": "\\u0000"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "prepared",
+        "ready",
+        "claimed",
+        "running",
+        "awaiting_review",
+        "accepted",
+        "blocked",
+        "failed",
+        "cancelled",
+        "superseded"
+      ],
+      "allOf": [
+        {
+          "not": {
+            "pattern": "\\u0000"
+          }
+        }
+      ]
+    },
+    "native_ids": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "system",
+              "id"
+            ],
+            "properties": {
+              "system": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S",
+                "allOf": [
+                  {
+                    "not": {
+                      "pattern": "\\u0000"
+                    }
+                  }
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S",
+                "allOf": [
+                  {
+                    "not": {
+                      "pattern": "\\u0000"
+                    }
+                  }
+                ]
+              }
+            },
+            "propertyNames": {
+              "not": {
+                "pattern": "\\u0000"
+              }
+            }
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      ],
+      "description": "Null only before native resource creation; otherwise system/id references retrieved from the native systems."
+    }
+  },
+  "$comment": "Standalone integration record, not a native Paperclip payload or scheduler. Native creation is an external fact; this record alone cannot prove when native_ids must cease to be null. Project PostgreSQL JSONB/text compatibility subset: U+0000 is forbidden in every string and object key; reject without stripping or sanitizing original sources.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "not": {
+              "const": "prepared"
+            }
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "budget_ref": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "allOf": [
+              {
+                "not": {
+                  "pattern": "\\u0000"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "propertyNames": {
+    "not": {
+      "pattern": "\\u0000"
+    }
+  }
+}

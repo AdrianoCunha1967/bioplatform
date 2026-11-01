@@ -1,0 +1,277 @@
+{
+  "schema": "bioplatform.initial-manifest.v1",
+  "scope": "Initial reviewed source snapshot; no runtime, credentials or production data",
+  "excludes_self": true,
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 696,
+      "sha256": "896724216e79c568faf93fe0d8d062d50e6694edb0dc2da8fff424b68e3d40fd"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 6961,
+      "sha256": "d63c85ae281b24b27ebe9787f975a0c5e001d4531773513fb98085e4dfdb1367"
+    },
+    {
+      "path": "MANIFEST.json",
+      "bytes": 2972,
+      "sha256": "6274221a04eebef707bd4b4243a473a1267ccfffbdd45934e3e6348cbdf218c0"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6847,
+      "sha256": "c933d60fe3180bcea7afa9c865c770b247b879f736ce8a65bb9af1c559305247"
+    },
+    {
+      "path": "STATUS.json",
+      "bytes": 4124,
+      "sha256": "7f9b5f655d2fd8dbc6858da2328087097777b9a4ad4930026bc600bcdc9b9731"
+    },
+    {
+      "path": "contracts/common/effect-intent.schema.json",
+      "bytes": 5745,
+      "sha256": "79208b8329d0e9bffa36d1ba3871eddb253b07b043f919fa3585f0cd104a0f4d"
+    },
+    {
+      "path": "contracts/common/execution-receipt.schema.json",
+      "bytes": 4269,
+      "sha256": "f921c22a0fabffbc9d1ef13c85fa88b60e44929358418ec17a05b743ac649ec4"
+    },
+    {
+      "path": "contracts/common/work-package.schema.json",
+      "bytes": 5615,
+      "sha256": "cd716834236d3d5e70b6227b10f67ec35ba770e61a611685eb08b281ef15f178"
+    },
+    {
+      "path": "contracts/communications/SOURCES.json",
+      "bytes": 1984,
+      "sha256": "ad39da361e33c6a0789b7bda93afd0fa107f97081ba4a9013f6b742391bc09f7"
+    },
+    {
+      "path": "contracts/communications/fixtures.json",
+      "bytes": 5865,
+      "sha256": "8c6e33c8e6b42d49faf825ab03acbcd2f9af7ae2864ac8e5ac382d622cc8cde1"
+    },
+    {
+      "path": "contracts/documents/document-ref.schema.json",
+      "bytes": 1515,
+      "sha256": "8ab5bcc3cdd141fcc6ed905094c7d9414d588d93ef70dc577908f7290ec393f6"
+    },
+    {
+      "path": "contracts/documents/evidence-span.schema.json",
+      "bytes": 4091,
+      "sha256": "9b0886d763595c136257e58ee4ffe28a4772e4c2c60db188e3f9c51f8587d6b2"
+    },
+    {
+      "path": "deploy/inventory/targets.example.json",
+      "bytes": 1396,
+      "sha256": "8019b819e48f3340376bc56685af87372219d82cebe82e74066cbc4b1d1b2f46"
+    },
+    {
+      "path": "deploy/inventory/targets.owner-confirmed-20261031.json",
+      "bytes": 1407,
+      "sha256": "c526436c6c0e65f55e396e7fd9d5ae8f64bc2befbf9ea967be16258e8bc1c19f"
+    },
+    {
+      "path": "deploy/migrations/integration/001_integration_events_effects.sql",
+      "bytes": 5604,
+      "sha256": "4b9b00c9b5bd43855efd84281480bbefa5e2580e271c9a37cb5013c5b00b7df5"
+    },
+    {
+      "path": "docs/STATUS-GITHUB-20261101.md",
+      "bytes": 1343,
+      "sha256": "3c131001561deead024c08b47631e73d60fd6ccb636dab6c51a6ffbd0ebb70c2"
+    },
+    {
+      "path": "docs/architecture/COMMON-CONTRACTS.md",
+      "bytes": 9673,
+      "sha256": "64e2b233648c5402b3dacbfedafaee0f5df1478a4a0e8436348fa121efd2f6ce"
+    },
+    {
+      "path": "docs/architecture/COMMUNICATIONS.md",
+      "bytes": 8874,
+      "sha256": "fb7e9fca3569e849123b904f4f03d9e6d0543d072c118503fcb9d7cc4e1c84a8"
+    },
+    {
+      "path": "docs/architecture/DOCUMENT-ACCESS.md",
+      "bytes": 14438,
+      "sha256": "092c76f086509fe4fcd3d6ed41c8a2f998ab31c1d86ed4060d2e9638ea98d348"
+    },
+    {
+      "path": "docs/architecture/LINEAR-BRIDGE.md",
+      "bytes": 11017,
+      "sha256": "7621b41232cf2b7769bf978b1c489adbc22585426e1a4af435397a743e94a4be"
+    },
+    {
+      "path": "docs/architecture/POSTGRES-TRANSACTION-CONTRACT.md",
+      "bytes": 22035,
+      "sha256": "1db797408511f1dd0f39f64b7f08fca147db5ebf2bba6fc627c9c1d959cf71b7"
+    },
+    {
+      "path": "docs/architecture/POSTGRES-VALIDATION-20261031.md",
+      "bytes": 1522,
+      "sha256": "06cb34231a23c76f4c7df393f1fb3fe1c44cd0a6f6cfbba7c9416a3706d625c1"
+    },
+    {
+      "path": "docs/architecture/REPOSITORY-BOUNDARIES.md",
+      "bytes": 2451,
+      "sha256": "fb9cfe99b43fb6428c33853bf67cd6630938d8380f96cbf77cb4d5dcd5e2b001"
+    },
+    {
+      "path": "docs/architecture/SYSTEM-OWNERSHIP.md",
+      "bytes": 2624,
+      "sha256": "12ba387e046a4b53af748c6dd64a5d8e21c8fa2e69850d2f805b26b43a0e519a"
+    },
+    {
+      "path": "docs/architecture/architecture.mmd",
+      "bytes": 1221,
+      "sha256": "3b5d88cbee68f91296b943bf0952e003cfd198214cfdcc42dc6dde1dc3dab9d0"
+    },
+    {
+      "path": "docs/planning/MASTER-SOURCE.json",
+      "bytes": 2230,
+      "sha256": "14a60510b44ccd02b56bce8a5f1683f84a889f6df7f8ffd5b6623623e825e591"
+    },
+    {
+      "path": "docs/runbooks/RELEASE-GATES.md",
+      "bytes": 3220,
+      "sha256": "a2827c10c3b4aa3313bc9078ade718ba90a6c7f555a152821cb51c69d1edcebb"
+    },
+    {
+      "path": "docs/source-policy/CONTEXT7-SOURCE-POLICY.md",
+      "bytes": 5400,
+      "sha256": "8dae5729418fd8873905bcca3c51f2ed878db3b9fbcfdbfeb6ce4f69afc8f5c2"
+    },
+    {
+      "path": "integrations/__init__.py",
+      "bytes": 73,
+      "sha256": "f86eeb5a082f353c161f438e340b222acbc87c64db4d193118a8826f4d14b517"
+    },
+    {
+      "path": "integrations/common/__init__.py",
+      "bytes": 480,
+      "sha256": "2d6f029e53255af155af8569af4b7cff70b54dd71b6a404f94cbfb6bb57f4b90"
+    },
+    {
+      "path": "integrations/common/protocol.py",
+      "bytes": 10443,
+      "sha256": "452bdd375ec91ed2ab4c9e780fad40d34bf0bacfa388b3dc381aef8fb3becde1"
+    },
+    {
+      "path": "integrations/drive/__init__.py",
+      "bytes": 708,
+      "sha256": "fb03bbdef1da95acdb85c93fa8522fcc15c96273a70bf3eca936debdd7212e8f"
+    },
+    {
+      "path": "integrations/drive/documents.py",
+      "bytes": 20624,
+      "sha256": "a695a6d8f2de2a01b16402849e3bf7bbb48ede11d39128cb2e63ee9b7671b3d4"
+    },
+    {
+      "path": "integrations/drive/models.py",
+      "bytes": 5694,
+      "sha256": "c557afd1d13a3cc362c6af582d58d2d3376f496dc380413e28ef042742e66e92"
+    },
+    {
+      "path": "integrations/drive/policy.py",
+      "bytes": 2472,
+      "sha256": "32bdccbb2a165a6429470317844b220398ed5cfa5893335b0be6858c1208c3ac"
+    },
+    {
+      "path": "integrations/drive/transport.py",
+      "bytes": 3134,
+      "sha256": "4869189a9bd172532ffcc7675f3fce0230a8e9608892addb515ad05cb3a4b7e0"
+    },
+    {
+      "path": "integrations/linear/__init__.py",
+      "bytes": 79,
+      "sha256": "39eabeb7e0d2d691952a6a91c46b0e5d4e046b61ba6ec96fe7fea6341a0de9b6"
+    },
+    {
+      "path": "integrations/linear/bridge.py",
+      "bytes": 27284,
+      "sha256": "1d609a7a2ff4a22b193b77456a0917a5ea32531d75fd257234204da743c4c767"
+    },
+    {
+      "path": "integrations/mail_calendar/__init__.py",
+      "bytes": 74,
+      "sha256": "a189b335ee0f83c75ad30b69c8e21f3ed83109aab4e94994761210aed10ae357"
+    },
+    {
+      "path": "integrations/mail_calendar/contracts.py",
+      "bytes": 24779,
+      "sha256": "6d2957a6544179d3afbd3a825e6e5e65e26c61d608134e9d67b19d6f9c443448"
+    },
+    {
+      "path": "manifests/M06-20261031.json",
+      "bytes": 6981,
+      "sha256": "5488994964115a196465eb559a0d4eaa625959882b1d8e3a97c96c7bf34e657a"
+    },
+    {
+      "path": "manifests/M06A-20261031.json",
+      "bytes": 5003,
+      "sha256": "f119b743967ca08d5d41ac737bb09bb40888b23e379a81dee29594b5d6642de2"
+    },
+    {
+      "path": "manifests/M10-M11-20261031.json",
+      "bytes": 9058,
+      "sha256": "9a6a388ec067c936c99f339563c5ddd79c449a429f5c0be37afbe7fd9ca91542"
+    },
+    {
+      "path": "migration/INVENTORY.json",
+      "bytes": 4835,
+      "sha256": "07d109816757fc8db0afcb2ba14478df05e00f0cf6a20819a3b1cfc333d64bd9"
+    },
+    {
+      "path": "scripts/verify-local.py",
+      "bytes": 8932,
+      "sha256": "81d0d842f4453868b3e93133541938b292ed1d610ddc408abbb5b8a5a2223c76"
+    },
+    {
+      "path": "tests/__init__.py",
+      "bytes": 40,
+      "sha256": "71015ca1301e06984ec816c23b9082e946fe503e4e08a6e649aa5995854668e4"
+    },
+    {
+      "path": "tests/common/__init__.py",
+      "bytes": 44,
+      "sha256": "a12a57c25c3cc9ca2ce8cb84f2fc66cb1def8162b476144304d2b029b9df8c01"
+    },
+    {
+      "path": "tests/common/test_protocol.py",
+      "bytes": 19542,
+      "sha256": "39267cc8289e5eb399a7b36c0bcfb6866b13c7d8c2b990808f945d1a87e5fef5"
+    },
+    {
+      "path": "tests/communications/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tests/communications/test_communications.py",
+      "bytes": 29013,
+      "sha256": "e63670190b17b4128bf61124fbdeae35ae7a9e4d1643b595a6a96dd2c895d7a8"
+    },
+    {
+      "path": "tests/document_access/__init__.py",
+      "bytes": 48,
+      "sha256": "bc785eaaa92cd6fd3db47a98a96a9688188f52f003f2fdbeac5adac6bd0f6e20"
+    },
+    {
+      "path": "tests/document_access/test_documents.py",
+      "bytes": 27991,
+      "sha256": "6fa5a9e480369ef5b2bccedda76c9117a4b8af243af7b9c81fcc8211784e1367"
+    },
+    {
+      "path": "tests/linear_bridge/__init__.py",
+      "bytes": 43,
+      "sha256": "48c070bd048aac8840b48ab22d8fac947143169b8583a2a8302dd174a2ae0278"
+    },
+    {
+      "path": "tests/linear_bridge/test_bridge.py",
+      "bytes": 34903,
+      "sha256": "7ce7d6d12310f847aec9862fe3cfb0af0bcee139bf037dcd519ad89197094cab"
+    }
+  ]
+}

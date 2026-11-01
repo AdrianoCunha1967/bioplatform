@@ -1,0 +1,50 @@
+{
+  "schema": "bioplatform.target-inventory.example.v1",
+  "example_only": true,
+  "deployments_enabled": false,
+  "targets": [
+    {
+      "id": "current-vps",
+      "host": "srv2094389",
+      "user": "aiops",
+      "state": "known_current_execution",
+      "evidence": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M00-BASELINE.json",
+      "deployment_qualified": false,
+      "notes": "Current Codex execution only; application origin, restore and privileges not qualified."
+    },
+    {
+      "id": "paperclip-origin",
+      "endpoint": "https://cyan-wasp-787913.hostingersite.com",
+      "host": null,
+      "state": "unqualified_origin",
+      "deployment_qualified": false,
+      "notes": "Public domain observed by M00, not host proof; no credentials here."
+    },
+    {
+      "id": "n8n-homologation",
+      "host": null,
+      "state": "proposed",
+      "deployment_qualified": false
+    },
+    {
+      "id": "erp-homologation",
+      "host": null,
+      "state": "proposed",
+      "deployment_qualified": false
+    },
+    {
+      "id": "codex-cloud",
+      "host": null,
+      "state": "unqualified_optional_worker",
+      "deployment_qualified": false
+    }
+  ],
+  "credentials": null,
+  "activation_requires": [
+    "origin",
+    "identity",
+    "resource_limits",
+    "isolated_restore",
+    "approved_release"
+  ]
+}

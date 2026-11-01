@@ -1,0 +1,88 @@
+{
+  "schema": "bioplatform.master-candidate-status.v1",
+  "state": "m10_m11_offline_reviewed_hpanel_authenticated_runtime_pending",
+  "activation": {
+    "master_m1": true,
+    "reference": {
+      "path": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M00-ACCEPTANCE.json",
+      "sha256": "4dac72ea88f241b33b97de5dadd86a9dfec143af8fe11cc321e499650c1cef53",
+      "bytes": 1326
+    },
+    "at_utc": "2026-10-31T21:52:37.353565+00:00",
+    "m00": "accepted_with_explicit_scope_limits",
+    "scope": "Reviewed local contracts/documents/Linear/communication code and real synthetic PG tests; persisted hPanel profile verified separately; production agents/integrations remain gated."
+  },
+  "branch": "setup/master-m1",
+  "commit": null,
+  "remote": null,
+  "deployment": false,
+  "dependencies_installed": false,
+  "operations_activated": false,
+  "m03_complete": false,
+  "remaining_gates": [
+    "private_remote_identity_visibility",
+    "legitimate_signer",
+    "independent_review_acceptance",
+    "source_secret_migration_review_and_transport",
+    "managed_paperclip_backup_custody_and_isolated_restore",
+    "runtime_capability_activation"
+  ],
+  "canonical_roles": {
+    "Paperclip": "agent_execution",
+    "Linear": "project_commitments_human_acceptance",
+    "ERPNext": "financial_records",
+    "Drive": "authorized_document_sources",
+    "n8n": "deterministic_integrations_reconciliation",
+    "Outlook": "communication_calendar_experience_provider_unqualified"
+  },
+  "stage": "M10_M11_offline_integrated_reviewed",
+  "integrity": {
+    "M03_snapshot_manifest": "MANIFEST.json",
+    "M03_snapshot_archive": "/home/aiops/scratch/bioplatform-master-execution-20261031/M03-transport/M03-local-portable.zip",
+    "current_stage_manifest": "manifests/M10-M11-20261031.json",
+    "old_snapshot_verifier_scope": "Run against restored historical M03 snapshot, not expanded current tree."
+  },
+  "m06a_complete": false,
+  "local_tests": {
+    "pre_fix_full_suite": {
+      "total": 80,
+      "common": 36,
+      "documents": 44,
+      "result": "PASS"
+    },
+    "post_review_test_only_fix": {
+      "focused_green_cases": 1,
+      "guard_removal_mutation_cases": 1,
+      "mutation_result": "expected assertion failure; production guard intact"
+    },
+    "real_pg_sandbox": {
+      "groups": 10,
+      "fix1_focused_cases": 2,
+      "result": "PASS",
+      "server_stopped": true
+    },
+    "limits": "All unittest fixtures synthetic; real PG proof separate. No live Linear/mail/calendar/Drive adapter or native authority/HTTP/ACK qualified.",
+    "latest_integrated_full_suite": {
+      "tests": 165,
+      "result": "PASS",
+      "groups": {
+        "common": 36,
+        "communications": 36,
+        "document_access": 45,
+        "linear_bridge": 48
+      },
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v",
+      "log": "/home/aiops/scratch/bioplatform-master-execution-20261031/M10-M11-integration/unittest-discover.log"
+    }
+  },
+  "m06_complete": false,
+  "m06_report": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/.superpowers/sdd/BIOPLATFORM-MASTER-M1-20261031/M06-IMPLEMENTATION-REPORT.json",
+  "m06_review": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/.superpowers/sdd/BIOPLATFORM-MASTER-M1-20261031/M06-FIX1-REVIEW.json",
+  "m06a_pg_acceptance": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M06A-PG-ACCEPTANCE.json",
+  "m10_complete": false,
+  "m11_complete": false,
+  "hostinger_browser_auth_acceptance": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/M02-HOSTINGER-BROWSER-AUTH-ACCEPTANCE.json",
+  "managed_paperclip_backup_available": false,
+  "m10_review": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/.superpowers/sdd/BIOPLATFORM-MASTER-M1-20261031/M10-FIX1-REVIEW.json",
+  "m11_review": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/.superpowers/sdd/BIOPLATFORM-MASTER-M1-20261031/M11-FIX1-REVIEW.json"
+}

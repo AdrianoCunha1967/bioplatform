@@ -1,0 +1,14 @@
+%% Desenho-alvo: todas as arestas pontilhadas sao propostas, nao links existentes.
+flowchart TB
+    Owner["Pessoa autorizada / iPhone"] -. "proposto: acompanhar e revisar" .-> PC["Paperclip: execucao de agentes"]
+    LI["Linear: compromissos e aceite humano"] -. "proposto: escopo e prazo / recibos" .-> PC
+    PC -. "proposto: estado tecnico, sem aceite automatico" .-> LI
+    PC -. "proposto: tarefa com ACL e revisao" .-> DOC["Acesso documental qualificado"]
+    DOC -. "proposto: fontes e saidas autorizadas" .-> DR["Google Drive: documentos canonicos"]
+    PC -. "proposto: intencao autorizada" .-> N8["n8n: integracoes e reconciliacao"]
+    N8 -. "proposto: rascunhos e recibos" .-> ERP["ERPNext: registros financeiros"]
+    N8 -. "proposto: efeito de comunicacao aprovado" .-> OUT["Outlook / provedor real a qualificar"]
+    LI -. "proposto: projecao de prazo aprovada" .-> OUT
+    N8 -. "proposto: autoridade especifica" .-> FISC["Provedor fiscal/bancario qualificado"]
+    GH["Master privado: candidato local / base publica somente referencia"] -. "proposto: release assinada e revisada" .-> REL["Pacote de release"]
+    REL -. "proposto: host e restore qualificados" .-> HOST["Runtime: alvo ainda a comprovar"]

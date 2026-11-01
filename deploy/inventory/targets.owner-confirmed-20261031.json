@@ -1,0 +1,30 @@
+{
+  "schema": "bioplatform.target-inventory.owner-confirmed.v1",
+  "source": "/home/aiops/workspace/ai-engineering-hostinger-goal-20261027/evidence/bioplatform-master-execution-20261031/OWNER-TECHNICAL-REFERENCES-20261031.json",
+  "source_sha256": "4e7c01ea22677d7bb0c101347c0989c9852c322acea317b6e2aff227ffe3f0cb",
+  "provenance": "Explicit owner technical inventory; provider billing independently confirms product subscription, not exact application UUID linkage.",
+  "deployments_enabled": false,
+  "vps": {
+    "id": 2094389,
+    "hostname": "srv2094389.hstgr.cloud",
+    "ipv4": "179.197.81.131",
+    "role": "self-managed engineering and proposed future services",
+    "administrative_path_qualified": false
+  },
+  "paperclip": {
+    "management": "Hostinger managed Docker Hosting / AI Automation Apps",
+    "runtime": "u4s-paperclip",
+    "application_uuid": "01a19301-102d-718f-ba84-d43f79928bd0",
+    "application_order_id": 1010276075,
+    "docker_hosting_resource_id": 62266570,
+    "primary_domain": "cyan-wasp-787913.hostingersite.com",
+    "dashboard_url": "https://cyan-wasp-787913.hostingersite.com/BIO/dashboard",
+    "installed_in_vps_2094389": false
+  },
+  "domain": {
+    "name": "gaviops.tech",
+    "connected_to_paperclip": false
+  },
+  "recovery_status": "Managed app custody and isolated restore pending; private PG synthetic restore is a separate proof.",
+  "credentials": null
+}
