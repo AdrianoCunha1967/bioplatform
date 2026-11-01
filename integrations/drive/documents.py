@@ -443,8 +443,10 @@ class DriveDocuments:
     def registered_output_is_current(self, *, intent_id, tenant_id, binding_sha256, company_id, project_id, access_policy_id):
         """Recheck a registered proposal; process-local snapshot, not permission to dispatch.
 
-        Call only from a trusted admission service. This does not authenticate the
-        caller, serialize policy changes, persist evidence, or perform any effect.
+        Call only from a trusted admission service. This may read through the
+        configured document transport and invalidate local derivative state. It does
+        not authenticate the caller, serialize policy changes, persist evidence,
+        or dispatch a business action.
         """
         values = (intent_id, tenant_id, binding_sha256, company_id, project_id, access_policy_id)
         if any(type(value) is not str or not value for value in values):
