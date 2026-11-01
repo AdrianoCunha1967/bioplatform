@@ -112,7 +112,7 @@ class NativeRABTests(unittest.TestCase):
                     with patch.object(Credentials,'before_request',return_value=None), \
                          patch('session_adapter.time.monotonic',side_effect=lambda:clock[0]), \
                          patch('session_adapter.time.sleep',side_effect=sleep), \
-                         patch('session_adapter._boundary_ready',side_effect=lambda _:clock[0]>=ready_at), \
+                         patch('session_adapter._boundary_ready',side_effect=lambda _, headers=None:clock[0]>=ready_at), \
                          patch.object(client._session,'request',side_effect=request):
                         if denied:
                             with self.assertRaises(DocumentAccessError):

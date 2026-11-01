@@ -36,9 +36,10 @@ and ACL JSON continue to materialize under the existing 1 MiB response bound and
 pagination limits. The default blob/export limits remain 64 MiB/10 MiB and policy
 may lower them. Zero-byte content produces its real empty SHA-256 and size zero.
 
-A get-only transport fails before provider calls or sink creation. The regional
-`AuthorizedDriveTransport` currently has only `get`, so it is deliberately
-unsupported by this API. Base `DriveHTTPTransport.stream_to` also rejects an
+A get-only transport fails before provider calls or sink creation. The experimental regional
+`AuthorizedDriveTransport` provides an explicit streaming path, with its own
+identity, regional-boundary and session checks. Pin and qualify that adapter in
+the consuming runtime before use; a get-only wrapper remains unsupported. Base `DriveHTTPTransport.stream_to` also rejects an
 inherited path when `get` has been overridden, including an instance override.
 A regional/policy wrapper must implement and qualify an explicit streaming path
 with its complete existing identity/refresh/lookup/region boundaries. There is
