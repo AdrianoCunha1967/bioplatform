@@ -440,6 +440,25 @@ class DriveDocuments:
         self._register(intent_id, read, intent['payload_sha256'])
         return intent
 
+    def registered_output_is_current(self, *, intent_id, tenant_id, binding_sha256, company_id, project_id, access_policy_id):
+        """Recheck a registered proposal; process-local snapshot, not permission to dispatch.
+
+        Call only from a trusted admission service. This does not authenticate the
+        caller, serialize policy changes, persist evidence, or perform any effect.
+        """
+        values = (intent_id, tenant_id, binding_sha256, company_id, project_id, access_policy_id)
+        if any(type(value) is not str or not value for value in values):
+            return False
+        derivative = self._derivatives.get(intent_id)
+        if derivative is None or not derivative.valid or derivative.binding_sha256 != binding_sha256:
+            return False
+        if tenant_id != self._policy.tenant_id:
+            return False
+        ref = derivative.reference
+        if (company_id, project_id, access_policy_id) != (ref.company_id, ref.project_id, ref.access_policy_id):
+            return False
+        return self.is_derivative_current(intent_id) is True
+
     def is_derivative_current(self, derivative_id):
         """Revalidate every dependency; once invalid, a derivative stays invalid."""
         derivative = self._derivatives.get(derivative_id)
