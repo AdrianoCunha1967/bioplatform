@@ -78,3 +78,24 @@ jobs:
                   or not result.wasSuccessful()):
               raise SystemExit(1)
           PY
+
+  regional-access-tests:
+    name: Regional access synthetic tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned test dependencies
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/rab-venv"
+          "$RUNNER_TEMP/rab-venv/bin/python" -m pip --isolated install --no-cache-dir --only-binary=:all: --require-hashes --index-url https://pypi.org/simple -r experiments/rab/requirements.lock
+
+      - name: Run synthetic RAB tests
+        run: |
+          "$RUNNER_TEMP/rab-venv/bin/python" -I -B experiments/rab/run_ci.py
