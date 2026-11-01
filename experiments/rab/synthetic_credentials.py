@@ -1,11 +1,16 @@
 """Synthetic-only credential fixture; no external connector."""
 import copy
+import uuid
+
+SYNTHETIC_INITIAL = str(uuid.uuid5(uuid.NAMESPACE_DNS, "initial.fixture.invalid"))
+SYNTHETIC_REFRESHED = str(uuid.uuid5(uuid.NAMESPACE_DNS, "refresh.fixture.invalid"))
+_DEFAULT = object()
 from google.auth.credentials import Credentials
 
 class SyntheticCredentials(Credentials):
-    def __init__(self, token='old-synthetic-token'):
+    def __init__(self, token=_DEFAULT):
         super().__init__()
-        self.token = token
+        self.token = SYNTHETIC_INITIAL if token is _DEFAULT else token
         self._test_scopes = ['https://www.googleapis.com/auth/drive']
         self._narrowed = False
         self._test_state = {'refresh_count': 0}
@@ -38,4 +43,4 @@ class SyntheticCredentials(Credentials):
         if self._narrowed:
             self.token = 'first-readonly-token' if self.token is None else 'second-readonly-token'
         else:
-            self.token = 'new-synthetic-token'
+            self.token = SYNTHETIC_REFRESHED

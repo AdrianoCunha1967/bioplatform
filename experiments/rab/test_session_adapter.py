@@ -30,7 +30,7 @@ from google.auth.transport.requests import AuthorizedSession
 from google.auth.crypt import Signer
 from google.oauth2.service_account import Credentials as ServiceAccountCredentials
 from integrations.drive import DocumentAccessError, DocumentPolicy, DriveDocuments, OutputPolicy
-from synthetic_credentials import SyntheticCredentials
+from synthetic_credentials import SYNTHETIC_INITIAL, SyntheticCredentials
 
 
 class SyntheticResponse(requests.Response):
@@ -155,7 +155,7 @@ class SessionAdapterTests(unittest.TestCase):
         try:
             with patch.object(requests.adapters.HTTPAdapter,'send',autospec=True,side_effect=fake_send):
                 with self.assertRaises(DocumentAccessError):client.get('files/example',params={},max_bytes=2)
-            self.assertEqual(original.token,'old-synthetic-token')
+            self.assertEqual(original.token, SYNTHETIC_INITIAL)
             self.assertEqual(calls,['Bearer first-readonly-token'])
         finally:client.close()
 
@@ -184,7 +184,7 @@ class SessionAdapterTests(unittest.TestCase):
         client=create_isolated_transport(original,timeout=7)
         try:
             self.assertEqual(original.scopes,['https://www.googleapis.com/auth/drive'])
-            self.assertEqual(original.token,'old-synthetic-token')
+            self.assertEqual(original.token, SYNTHETIC_INITIAL)
             self.assertIsNot(client._session.credentials,original)
             self.assertEqual(client._session.credentials.scopes,['https://www.googleapis.com/auth/drive.readonly'])
             self.assertIsNone(client._session.credentials.token)
