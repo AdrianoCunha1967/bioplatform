@@ -30,6 +30,16 @@ def _text(value, maximum=128):
             and all(ord(char) >= 32 and not 127 <= ord(char) <= 159 for char in value))
 
 
+def _utf8_text(value):
+    if not _text(value, 256):
+        return False
+    try:
+        value.encode("utf-8", errors="strict")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _utc(now):
     if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() != timedelta(0):
         raise ContractError("aware UTC clock required")
@@ -476,12 +486,17 @@ def plan_business_acceptance(reference, mapping: Correlation, *, authority: Trus
     return _plan("planned", "authenticated_business_acceptance", effects=[effect])
 
 
-def reconcile_effect(effect: dict, mapping: Correlation, receipt: dict | None):
+def reconcile_effect(effect: dict, mapping: Correlation, receipt: dict | None, *,
+                     active_attempt_id: str | None = None):
     """Only reconcile by exact correlation/intent/operation/hash/native external ID.
 
     This describes common state graph edges; it does not transition a record or
-    retry anything. Runtime must CAS and persist every intermediate state. A
-    failure receipt cannot skip authorization/dispatch or reset payload identity.
+    retry anything. The trusted runtime must supply the active attempt identity
+    from its durable dispatch ledger and bind each receipt to that attempt; it
+    must not infer the binding from a provider response that lacks it. This pure
+    function does not prove the ledger or the binding trustworthy. Runtime must
+    CAS and persist every intermediate state. A failure receipt cannot skip
+    authorization/dispatch or reset payload identity.
     """
     try:
         validate_effect_intent(effect)
@@ -493,6 +508,14 @@ def reconcile_effect(effect: dict, mapping: Correlation, receipt: dict | None):
         expected_context = mapping.for_entity(payload["entity"])
         if effect["tenant_id"] != mapping.tenant_id or payload["correlation"] != expected_context:
             return {"action": "quarantine", "reason": "context"}
+        operation_id = payload["operation_id"]
+        if not _text(operation_id, 256):
+            return {"action": "quarantine", "reason": "effect_identity"}
+        identity_key = "linear-bridge:" + payload_hash({"context": expected_context,
+            "operation": effect["operation_type"], "operation_id": operation_id})
+        if (effect["idempotency_key"] != identity_key
+                or effect["intent_id"] != str(uuid5(NAMESPACE_URL, identity_key))):
+            return {"action": "quarantine", "reason": "effect_identity"}
         if receipt is None:
             return {"action": "hold_reconcile", "reason": "outcome_unknown"}
         if effect["state"] not in {"dispatched", "outcome_unknown", "failed_confirmed", "confirmed", "reconciled"}:
@@ -503,9 +526,15 @@ def reconcile_effect(effect: dict, mapping: Correlation, receipt: dict | None):
                        else mapping.paperclip_issue_id if payload["entity"] == "Issue" else mapping.paperclip_project_id)
         if (receipt.get("context") != expected_context or receipt.get("operation_id") != payload["operation_id"]
                 or receipt.get("intent_id") != effect["intent_id"]
+                or receipt.get("operation_type") != effect["operation_type"]
+                or receipt.get("procedure_version") != effect["procedure_version"]
                 or receipt.get("payload_sha256") != effect["payload_sha256"]
-                or receipt.get("external_id") != external_id or not _text(receipt.get("receipt_id"), 256)):
+                or receipt.get("external_id") != external_id or not _utf8_text(receipt.get("receipt_id"))):
             return {"action": "quarantine", "reason": "receipt_binding"}
+        if not _utf8_text(active_attempt_id):
+            return {"action": "hold_reconcile", "reason": "active_attempt_required"}
+        if not _utf8_text(receipt.get("attempt_id")) or receipt["attempt_id"] != active_attempt_id:
+            return {"action": "hold_reconcile", "reason": "attempt_binding"}
         outcome = receipt.get("outcome")
         if effect["state"] in {"confirmed", "reconciled"}:
             if outcome != "confirmed":
