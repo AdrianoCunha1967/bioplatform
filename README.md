@@ -24,7 +24,7 @@ Consulte docs/architecture/SYSTEM-OWNERSHIP.md, docs/architecture/REPOSITORY-BOU
 
 O verificador `scripts/verify-local.py` e `MANIFEST.json` são históricos do snapshot M03 de 14 arquivos: executar somente na cópia restaurada daquele snapshot. `manifests/M10-M11-20261031.json` descreve a árvore da etapa M10/M11, antes da publicação. Hash comprova integridade, não autoria criptográfica.
 
-A publicação no GitHub não habilitou CI/CD, deploy, mudanças no Paperclip, agentes/timers, integrações ou efeitos externos. Componentes e testes conduzidos por outras frentes devem ser verificados em seus próprios ambientes e recibos; não se pode inferir seu estado a partir deste snapshot. O Paperclip é uma aplicação gerenciada separada da VPS; veja o inventário owner-confirmed. A recuperação da aplicação ainda precisa de comprovação.
+O workflow `.github/workflows/offline-contracts.yml` valida contratos e integrações sintéticas em PRs para `main`, pushes em `main` e execuções manuais. Ele não faz deploy nem usa credenciais de produção; seus testes não comprovam que serviços ou integrações reais estejam ativos. A rotina intercepta chamadas comuns do módulo Python `socket`, sem restringir subprocessos ou outras APIs de rede. Remoções intencionais de testes exigem atualizar a lista de módulos e o mínimo de casos no workflow. Componentes e testes conduzidos por outras frentes devem ser verificados em seus próprios ambientes e recibos; não se pode inferir seu estado a partir deste snapshot. O Paperclip é uma aplicação gerenciada separada da VPS; veja o inventário owner-confirmed. A recuperação da aplicação ainda precisa de comprovação.
 
 ## Integração das próximas alterações
 

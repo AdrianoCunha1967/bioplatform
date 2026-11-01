@@ -1,0 +1,80 @@
+name: Validate offline contracts
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    name: Python contracts and synthetic integrations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run offline tests
+        run: |
+          python3 -I -B - <<'PY'
+          import os
+          import pathlib
+          import socket
+          import sys
+          import unittest
+
+          if sys.version_info[:2] != (3, 12):
+              raise SystemExit('Python 3.12 is required for this test snapshot')
+
+          def deny_network(*args, **kwargs):
+              raise RuntimeError('Common socket calls disabled in this test process')
+
+          for name in ('connect', 'connect_ex', 'bind', 'sendto'):
+              setattr(socket.socket, name, deny_network)
+          socket.create_connection = deny_network
+          socket.getaddrinfo = deny_network
+
+          root = os.getcwd()
+          sys.path.insert(0, root)
+          required_modules = {
+              'tests.common.test_protocol',
+              'tests.communications.test_communications',
+              'tests.document_access.test_alias_invalidation_candidate',
+              'tests.document_access.test_documents',
+              'tests.document_access.test_inspection_candidate',
+              'tests.document_access.test_nested_scope_candidate',
+              'tests.document_access.test_read_invalidation_candidate',
+              'tests.linear_bridge.test_bridge',
+          }
+          test_files = pathlib.Path(root, 'tests').rglob('test*.py')
+          file_modules = {
+              '.'.join(path.relative_to(root).with_suffix('').parts)
+              for path in test_files
+          }
+          if not required_modules <= file_modules:
+              raise SystemExit('Required test modules are missing')
+          suite = unittest.defaultTestLoader.discover(
+              os.path.join(root, 'tests'), top_level_dir=root
+          )
+          def cases(node):
+              for item in node:
+                  if isinstance(item, unittest.TestSuite):
+                      yield from cases(item)
+                  else:
+                      yield item
+
+          discovered = {case.__class__.__module__ for case in cases(suite)}
+          if not file_modules <= discovered or suite.countTestCases() < 226:
+              raise SystemExit('Test discovery is incomplete')
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if (result.testsRun < 226 or result.skipped or result.expectedFailures
+                  or not result.wasSuccessful()):
+              raise SystemExit(1)
+          PY
