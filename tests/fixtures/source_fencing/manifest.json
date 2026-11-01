@@ -1,0 +1,14 @@
+{
+  "schema": "synthetic-fencing-snapshot-v1",
+  "files": {
+    "fence.sql.txt": "b3899a579d3e30a26969cd40f8171479565505bacd6e8d371d845e4685f1112c",
+    "fence_probe.py.txt": "057d04ad0746e58b8913c00ef00e1945f0a7851151263bf98533a89b9444ff5c",
+    "pg_probe.py.txt": "ae1004e9c4980a82e4a3cc8348dee5f407eaac89e09a0a92569ae714a5c66344",
+    "gate.py.txt": "b41f1fa4e489316d6a9e8f109301f354756321fc038ff0e36d8cdeb49cc4ab81",
+    "schema.sql.txt": "e99a377c32ccb3b46babc4895dd9cf66c1732f7aaf2e41711d659970092dd3cd",
+    "definer.sql.txt": "139694dfa547b10ec596d087038e4085d01b5f7752b5d31d63c42d5603ace6ca",
+    "effect_schema.sql.txt": "4b9b00c9b5bd43855efd84281480bbefa5e2580e271c9a37cb5013c5b00b7df5"
+  },
+  "expected_source_commit": "179bbe650ae34f188a9b3fe2cac1507aae6f50e7",
+  "reference_run_id": 25946
+}

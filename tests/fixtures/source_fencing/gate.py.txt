@@ -1,0 +1,88 @@
+"""Disposable PostgreSQL design candidate. Never connects or performs HTTP itself.
+
+Requires explicit connections supplied by a test harness; callers configure timeouts.
+Pending and apply are separate transactions. Caller must reconcile ambiguous commits.
+"""
+from dataclasses import dataclass
+from uuid import UUID
+
+class Conflict(Exception): pass
+class Unconfirmed(Exception): pass
+
+@dataclass(frozen=True)
+class Change:
+    request_id: str
+    scope: str
+    expected: str
+    generation: str
+    authority: bool
+    def __post_init__(self):
+        UUID(self.request_id)
+        if not all(type(x) is str and x for x in (self.scope,self.expected,self.generation)):
+            raise ValueError('nonempty scope and generations required')
+        if self.expected == self.generation or type(self.authority) is not bool:
+            raise ValueError('new generation and boolean required')
+
+# DB-API %s binding; no externally generated SQL is interpolated.
+def _rollback_best_effort(conn):
+    try: conn.rollback()
+    except Exception: pass
+
+def prepare(conn, change):
+    """Persist pending BEFORE the policy lock. Connection must not be shared."""
+    try:
+        with conn.cursor() as cur:
+            cur.execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
+            cur.execute('SET LOCAL synchronous_commit = on')
+            cur.execute('''INSERT INTO gate_fixture.requests
+                (request_id,scope,expected,generation,authority,state)
+                VALUES (%s,%s,%s,%s,%s,'pending') ON CONFLICT (request_id) DO NOTHING''',
+                (change.request_id,change.scope,change.expected,change.generation,change.authority))
+            # Separate statement obtains a fresh READ COMMITTED snapshot after conflict wait.
+            cur.execute('SELECT scope,expected,generation,authority,state FROM gate_fixture.requests WHERE request_id=%s', (change.request_id,))
+            row=cur.fetchone()
+            if row is None or row[:4] != (change.scope,change.expected,change.generation,change.authority):
+                raise Conflict('request id reused or request absent')
+        conn.commit()
+        return row[4]
+    except Conflict:
+        _rollback_best_effort(conn); raise
+    except Exception as exc:
+        _rollback_best_effort(conn); raise Unconfirmed('pending commit ambiguous; reconcile by request_id') from exc
+
+def apply(conn, change):
+    """CAS plus receipt and ack in one transaction; caller first commits prepare."""
+    try:
+        with conn.cursor() as cur:
+            cur.execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
+            cur.execute('SET LOCAL synchronous_commit = on')
+            cur.execute('SELECT scope,expected,generation,authority,state FROM gate_fixture.requests WHERE request_id=%s FOR UPDATE',(change.request_id,))
+            row=cur.fetchone()
+            if row is None or row[:4] != (change.scope,change.expected,change.generation,change.authority):
+                raise Conflict('missing or mismatched request')
+            if row[4] == 'confirmed':
+                # A confirmed request is historical, never reapply it.
+                conn.commit(); return 'confirmed'
+            if row[4] == 'conflict':
+                conn.commit(); return 'conflict'
+            # The scope key is immutable and no delete is allowed by this adapter.
+            # Lock still serializes competing updates while allowing FK KEY SHARE.
+            cur.execute('SELECT generation FROM gate_fixture.policy WHERE scope=%s FOR NO KEY UPDATE',(change.scope,))
+            current=cur.fetchone()
+            if current is None: raise Conflict('missing provisioned scope')
+            if current[0] != change.expected:
+                cur.execute("UPDATE gate_fixture.requests SET state='conflict' WHERE request_id=%s AND state='pending'",(change.request_id,))
+                conn.commit(); return 'conflict'
+            cur.execute('INSERT INTO gate_fixture.generations(scope,generation) VALUES (%s,%s)',(change.scope,change.generation))
+            cur.execute('''UPDATE gate_fixture.policy SET generation=%s,authority=%s
+                WHERE scope=%s AND generation=%s RETURNING generation''',
+                (change.generation,change.authority,change.scope,change.expected))
+            if cur.fetchone() is None: raise Conflict('CAS lost')
+            cur.execute('INSERT INTO gate_fixture.receipts(request_id,scope,generation) VALUES (%s,%s,%s)',(change.request_id,change.scope,change.generation))
+            cur.execute("UPDATE gate_fixture.requests SET state='confirmed' WHERE request_id=%s AND state='pending'",(change.request_id,))
+        conn.commit()
+        return 'confirmed'
+    except Conflict:
+        _rollback_best_effort(conn); raise
+    except Exception as exc:
+        _rollback_best_effort(conn); raise Unconfirmed('apply commit ambiguous; reconcile before retry') from exc

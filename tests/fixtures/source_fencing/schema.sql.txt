@@ -1,0 +1,22 @@
+-- DISPOSABLE DATABASE ONLY; adjunct to M06A, NOT a migration for deployment.
+BEGIN;
+CREATE SCHEMA gate_fixture;
+CREATE TABLE gate_fixture.policy (
+ scope text PRIMARY KEY, generation text NOT NULL, authority boolean NOT NULL
+);
+-- Provisioning must insert the initial generation here in the same transaction.
+CREATE TABLE gate_fixture.generations (
+ scope text NOT NULL REFERENCES gate_fixture.policy(scope), generation text NOT NULL,
+ PRIMARY KEY(scope,generation)
+);
+CREATE TABLE gate_fixture.requests (
+ request_id uuid PRIMARY KEY, scope text NOT NULL REFERENCES gate_fixture.policy(scope),
+ expected text NOT NULL, generation text NOT NULL, authority boolean NOT NULL,
+ state text NOT NULL CHECK (state IN ('pending','confirmed','conflict'))
+);
+CREATE TABLE gate_fixture.receipts (
+ request_id uuid PRIMARY KEY REFERENCES gate_fixture.requests(request_id),
+ scope text NOT NULL REFERENCES gate_fixture.policy(scope), generation text NOT NULL,
+ UNIQUE (scope,generation)
+);
+COMMIT;
