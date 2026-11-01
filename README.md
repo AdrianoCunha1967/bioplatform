@@ -1,30 +1,36 @@
-# BioPlatform_ — master candidato M1
+# BioPlatform_ — base do projeto
 
-> **Nota de 1º/11/2026:** o repositório privado `gscunha-22/bioplatform` foi criado para reunir a evolução do projeto. O conteúdo abaixo descreve o snapshot local original de 31/10; suas referências a ausência de remote e commit são históricas. A cópia para publicação e as integrações reais seguem os gates de revisão, assinatura e recuperação descritos no projeto.
+> **Estado em 1º/11/2026:** o repositório privado `gscunha-22/bioplatform` foi criado e recebeu um snapshot inicial revisado na branch `main`. A publicação não ativa serviços nem integrações. O repositório contém o que foi explicitamente versionado aqui; **não há sincronização automática comprovada** com os demais checkouts, a VPS ou o Paperclip.
 
-O manifesto `manifests/INITIAL-20261101.json` identifica os arquivos da preparação inicial. Os manifestos M03, M06 e M10/M11 preservam os hashes dos seus snapshots históricos e não devem ser interpretados como manifesto da árvore atual.
+O manifesto `manifests/INITIAL-20261101.json` identifica os arquivos do primeiro commit. Os manifestos M03, M06 e M10/M11 preservam os hashes dos seus snapshots históricos. Nenhum deles deve ser interpretado como manifesto de versões posteriores da árvore.
 
-Preparação local privada autorizada em 31/10/2026 para a frente BioPlatform_/Biolow. Este repositório contém instruções, fronteiras, desenho de arquitetura, inventário de migração e gates revisáveis. Estado: `m10_m11_offline_reviewed_hpanel_authenticated_runtime_pending`; branch `setup/master-m1`; sem commit, remote ou deploy. O runtime PostgreSQL de teste fica em scratch privado, já parado; nenhuma dependência ou serviço produtivo foi instalado por ele.
+Preparação local privada autorizada em 31/10/2026 para a frente BioPlatform_. O snapshot inicial contém instruções, fronteiras, desenho de arquitetura, inventário de migração, contratos e testes offline. O PostgreSQL usado para teste sintético foi mantido em scratch privado e parado; essa prova não instalou serviço produtivo. As integrações reais seguem os gates de revisão, autorização e recuperação do projeto.
 
 O Master M1 foi ativado pelo proprietário; o M00 foi aceito em 31/10/2026 para a execução atual aiops@srv2094389. O snapshot de planejamento continua congelado com seu estado histórico. A ativação é referenciada em docs/planning/MASTER-SOURCE.json, sem reescrever o plano ou copiar seus dados privados.
 
 | Papel | Origem/destino | Estado e limite |
 |---|---|---|
 | Base do motor | gscunha-22/paperclip; upstream de referência paperclipai/paperclip | Base pública, branch padrão master segundo M00. Somente referência; vínculo exato com o deploy atual não comprovado. |
-| Master empresarial | este diretório; destino proposto gscunha-22/bioplatform | Local privado por permissão 0700. Consulta anterior retornou 404; existência, acesso e privacidade remotos não comprovados. |
-| Histórico de engenharia | /home/aiops/workspace/ai-engineering-hostinger-goal-20261027; gscunha-22/ai-engineering-hostinger | Preservar branch goal/setup-evolution-20261027, base a01d184d4e3e390b7900094f033ce9947e76b4b4 e 223 candidatos. Referenciar, não importar indiscriminadamente. |
+| Master empresarial | este repositório privado, gscunha-22/bioplatform | `main` publicada com assinatura verificada; a evolução das outras frentes ainda precisa ser revisada e integrada explicitamente. |
+| Histórico de engenharia | /home/aiops/workspace/ai-engineering-hostinger-goal-20261027; gscunha-22/ai-engineering-hostinger | Na análise inicial, preservar branch goal/setup-evolution-20261027, base a01d184d4e3e390b7900094f033ce9947e76b4b4 e 223 candidatos. Referenciar, não importar indiscriminadamente. |
 
-Paperclip governa tarefas e execução dos agentes; Linear compromissos e aceite humano; ERPNext registros financeiros; Drive originais e saídas autorizadas; n8n integrações e reconciliação; Outlook comunicação e agenda com o provedor efetivo ainda a identificar. A arquitetura documenta o alvo proposto, sem conexões ativadas. IDs nativos e a autoridade de cada sistema permanecem explícitos.
+Paperclip governa tarefas e execução dos agentes; Linear compromissos e aceite humano; ERPNext registros financeiros; Drive originais e saídas autorizadas; n8n integrações e reconciliação; Outlook comunicação e agenda com o provedor efetivo ainda a identificar. A arquitetura documenta o alvo proposto e não comprova, por si só, conexões ativas. IDs nativos e a autoridade de cada sistema permanecem explícitos.
 
-Consulte docs/architecture/SYSTEM-OWNERSHIP.md, docs/architecture/REPOSITORY-BOUNDARIES.md, migration/INVENTORY.json e docs/runbooks/RELEASE-GATES.md. O único conteúdo transportado por cópia é a política Context7 aprovada, verificada por SHA-256. MASTER-SOURCE.json guarda referências e hashes, sem cópias integrais do Master ou dos candidatos.
+Consulte docs/architecture/SYSTEM-OWNERSHIP.md, docs/architecture/REPOSITORY-BOUNDARIES.md, migration/INVENTORY.json e docs/runbooks/RELEASE-GATES.md. A política Context7 aprovada foi verificada por SHA-256. MASTER-SOURCE.json guarda referências e hashes, sem cópias integrais do Master ou dos candidatos.
 
-O verificador `scripts/verify-local.py` e `MANIFEST.json` são históricos do snapshot M03 de 14 arquivos: executar somente na cópia restaurada daquele snapshot. A árvore atual ampliada é descrita em `manifests/M10-M11-20261031.json`. Hash comprova integridade, não autoria criptográfica.
+O verificador `scripts/verify-local.py` e `MANIFEST.json` são históricos do snapshot M03 de 14 arquivos: executar somente na cópia restaurada daquele snapshot. `manifests/M10-M11-20261031.json` descreve a árvore da etapa M10/M11, antes da publicação. Hash comprova integridade, não autoria criptográfica.
 
-Operações não ativadas: publicação GitHub, CI/CD, deploy, mudanças Paperclip, agentes/timers, integrações Drive/Linear/ERP/n8n/Outlook, e-mail/convites e efeitos financeiros. M03 inteiro continua pendente dos gates de destino privado, assinatura, revisão e transporte aceito. O proprietário identificou o Paperclip como aplicação gerenciada Hostinger separada da VPS; veja o inventário owner-confirmed. A recuperação da aplicação permanece não comprovada.
+A publicação no GitHub não habilitou CI/CD, deploy, mudanças no Paperclip, agentes/timers, integrações ou efeitos externos. Componentes e testes conduzidos por outras frentes devem ser verificados em seus próprios ambientes e recibos; não se pode inferir seu estado a partir deste snapshot. O Paperclip é uma aplicação gerenciada separada da VPS; veja o inventário owner-confirmed. A recuperação da aplicação ainda precisa de comprovação.
+
+## Integração das próximas alterações
+
+1. Identificar a fonte, o responsável e a versão liberada pela coordenação; preservar os outros checkouts e evitar dois escritores no mesmo recurso.
+2. Integrar apenas arquivos revisados e autorizados, sem credenciais, backups, dados reais de clientes ou payloads privados. Executar as verificações pertinentes e a busca de segredos antes de publicar.
+3. Criar commits assinados e conferir o conteúdo, a assinatura e a branch remota. Publicar código ou documentação não autoriza deploy nem comprova acesso do Paperclip.
 
 ## Desenvolvimento offline M06A
 
-A fundação M03 revisada permite preparar contratos e testes enquanto o destino privado/assinador são qualificados. O snapshot M03 e seu manifesto/verificador permanecem como evidência histórica no ZIP de transporte. Para a árvore ampliada, usar os testes do pacote M06A e o novo manifesto de etapa após revisão; o verificador M03 deliberadamente exige seus 14 arquivos históricos. Nenhuma integração ou serviço foi ativado.
+A fundação M03 revisada permitiu preparar contratos e testes antes da publicação. O snapshot M03 e seu manifesto/verificador permanecem como evidência histórica no ZIP de transporte. Para a árvore ampliada, usar os testes do pacote M06A e o manifesto correspondente; o verificador M03 deliberadamente exige seus 14 arquivos históricos. Essa preparação não ativou integração ou serviço.
 
 ## Etapa atual — documentos e PostgreSQL sintético
 
@@ -40,6 +46,6 @@ Os pacotes M10/M11 foram integrados por whitelist de 12 arquivos, com hashes e 3
 
 M10 verifica webhook, vincula IDs exatos, mantém os campos sob seus donos canônicos e prepara planos sem aceitar conclusão técnica como aceite empresarial. Antes de executar qualquer plano, o runtime ainda precisa conferir a revisão atual do Paperclip e o alvo Linear; a flag de precondição no plano não executa esse controle. Persistência real, CAS, registro do webhook e testes externos continuam pendentes.
 
-M11 vincula remetente/destinatários/anexos, trata resultado desconhecido e distingue série/ocorrência e timezone. O contrato Graph é condicional ao destino Outlook; ele recusa confirmação de projeção Google. O provedor da caixa real, a autoridade nativa e os envios/convites continuam desativados.
+M11 vincula remetente/destinatários/anexos, trata resultado desconhecido e distingue série/ocorrência e timezone. O contrato Graph é condicional ao destino Outlook; ele recusa confirmação de projeção Google. O snapshot não habilita provedor, autoridade nativa, envios ou convites.
 
-O acesso hPanel foi comprovado via perfil KERNEL separado, inclusive após trocar de navegador sem novo login. A aba Backups do Paperclip gerenciado ainda estava vazia. Isso não propaga credenciais aos agentes, nem comprova restore ou habilita deploy.
+Na verificação registrada em 31/10, o acesso hPanel foi comprovado via perfil KERNEL separado, inclusive após trocar de navegador sem novo login, e a aba Backups do Paperclip gerenciado estava vazia. Essa observação histórica não propaga credenciais aos agentes, nem comprova restauração ou habilita deploy.
