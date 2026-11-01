@@ -473,6 +473,8 @@ class AuthorizedDriveTransport:
                     if remaining <= 0:
                         raise DocumentAccessError('regional boundary unavailable') from None
                     time.sleep(min(remaining, 0.01))
+                if time.monotonic() >= deadline:
+                    raise DocumentAccessError('regional boundary unavailable') from None
             lookups = self._bound_auth_request._lookups
             on_failure = lookups.mark_failure if lookups is not None else None
             with _owned(self._session.request('GET', url, headers={'Accept-Encoding':'identity'},

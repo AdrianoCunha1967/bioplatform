@@ -91,6 +91,38 @@ class NativeRABTests(unittest.TestCase):
             self.assertEqual(tuple(client._session.credentials.scopes),(READ,))
         finally:client.close()
 
+    def test_regional_wait_rejects_ready_boundary_at_or_after_deadline(self):
+        # Catch a late wakeup admitting Drive after the regional wait expired.
+        # Replace external credential/network work, retaining the real get path.
+        for ready_at, denied in ((10.2, False), (10.3, True), (10.4, True)):
+            with self.subTest(ready_at=ready_at):
+                client=self.make_transport()
+                clock=[10.0]
+                admitted_at=[]
+
+                def sleep(_delay):
+                    clock[0]=ready_at
+
+                def request(method,url,**kwargs):
+                    self.assertEqual((method,url),('GET',DRIVE))
+                    admitted_at.append(clock[0])
+                    return self.response(requests.Request(method,url).prepare(),200,b'ok')
+
+                try:
+                    with patch.object(Credentials,'before_request',return_value=None), \
+                         patch('session_adapter.time.monotonic',side_effect=lambda:clock[0]), \
+                         patch('session_adapter.time.sleep',side_effect=sleep), \
+                         patch('session_adapter._boundary_ready',side_effect=lambda _:clock[0]>=ready_at), \
+                         patch.object(client._session,'request',side_effect=request):
+                        if denied:
+                            with self.assertRaises(DocumentAccessError):
+                                client.get('files/fixture',params={},max_bytes=2)
+                            self.assertEqual(admitted_at,[])
+                        else:
+                            self.assertEqual(client.get('files/fixture',params={},max_bytes=2),b'ok')
+                            self.assertEqual(admitted_at,[10.2])
+                finally:client.close()
+
     def test_iam_denial_or_redirect_cannot_trigger_drive_or_read_error_body(self):
         for status,headers in ((403,{}),(307,{'Location':'https://untrusted.invalid/'})):
             with self.subTest(status=status):

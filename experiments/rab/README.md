@@ -10,4 +10,6 @@ Reproducibility: `requirements.lock` contains the exact hash-locked dependency s
 
 This v2 intentionally removes automatic retry and automatic Drive 401 refresh/replay; see RETRY-POLICY.md. This diverges from the historical handoff.
 
+The C1 candidate also rechecks the monotonic regional-wait deadline after polling: a delayed wakeup must not admit Drive when the boundary first becomes ready at or after that deadline. This is a local admission check, not a global HTTP/authentication/body-read deadline or cancellation guarantee. Context7 source: [CPython time documentation](https://github.com/python/cpython/blob/main/Doc/library/time.rst), which documents that sleep can overshoot and monotonic time is independent of wall-clock changes. The index is `main`; the unchanged clock semantics are exercised here on the pinned Python 3.12.3 environment, without assuming newer APIs.
+
 The CI runner may download hash-verified wheels from PyPI; package hashes do not independently establish publisher identity. The socket guards apply inside the Python test process and do not isolate subprocesses. The hosted runner consumes Actions minutes and carries no production secrets or deploy authority.
