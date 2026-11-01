@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Synthetic local PG diagnostic, never connects to a service or dispatches."""
+import fcntl, pathlib, threading
+from uuid import uuid4
+from datetime import datetime, timezone, timedelta
+import pg_probe
+
+BASE=pathlib.Path(__file__).resolve().parent
+GLOBAL=BASE.parent/'HEAVY-VPS.lock'
+class WorkerStillAlive(pg_probe.AmbiguousCleanup): pass
+
+def probe(psycopg,socket,data):
+ from psycopg.types.json import Jsonb
+ def connect():
+  c=psycopg.connect(host=str(socket),port=55432,dbname='postgres',user='postgres',connect_timeout=3,
+       options='-c statement_timeout=5000 -c lock_timeout=3000 -c idle_in_transaction_session_timeout=15000')
+  try: pg_probe.verify_cluster(c,data)
+  except Exception: c.close(); raise
+  return c
+ a,b,m=connect(),connect(),connect(); active=[]; ambiguous=False
+ def require(ok,msg):
+  if not ok: raise AssertionError(msg)
+ def make():
+  tenant='t-'+str(uuid4());scope='p-'+str(uuid4());src='s-'+str(uuid4());intent=uuid4();receipt=uuid4();now=datetime.now(timezone.utc)
+  with m.cursor() as q:
+   q.execute('INSERT INTO gate_fixture.policy VALUES (%s,%s,%s)',(scope,'v1',True))
+   q.execute('INSERT INTO gate_fixture.generations VALUES (%s,%s)',(scope,'v1'))
+   q.execute('INSERT INTO fence_fixture.sources VALUES (%s,%s,%s,%s,%s)',(tenant,src,0,'rev1',True))
+   q.execute('''INSERT INTO bioplatform_integration.effect_intents(intent_id,tenant_id,operation_type,idempotency_key,payload,payload_sha256,procedure_version,created_at,updated_at,state,authorization_ref,authorization_expires_at)
+      VALUES (%s,%s,'fixture.action',%s,%s,%s,'v1',%s,%s,'authorized','fixture',%s)''', (intent,tenant,str(uuid4()),Jsonb({}), '0'*64,now,now,now+timedelta(hours=1)))
+   q.execute('INSERT INTO fence_fixture.bindings VALUES (%s,%s,%s,%s,%s,%s,%s)',(tenant,intent,scope,'v1',src,0,'rev1'))
+  m.commit();return (intent,tenant,0,scope,'v1',src,0,'rev1',receipt)
+ def call(conn,args):
+  with conn.cursor() as q:
+   q.execute('SELECT fence_fixture.admit(%s,%s,%s,%s,%s,%s,%s,%s,%s)',args);return q.fetchone()[0]
+ def receipt_count(args):
+  with m.cursor() as q:q.execute('SELECT count(*) FROM bioplatform_integration.execution_receipts WHERE intent_id=%s',(args[0],));n=q.fetchone()[0]
+  m.commit();return n
+ def start_wait(conn,fn):
+  with conn.cursor() as q:q.execute('SELECT pg_backend_pid()');pid=q.fetchone()[0]
+  conn.commit();start=threading.Event();done=threading.Event();res=[]
+  def work():
+   start.set()
+   try:res.append(('ok',fn()))
+   except BaseException as exc:res.append(('error',type(exc).__name__,getattr(exc,'sqlstate',None)))
+   finally:done.set()
+  t=threading.Thread(target=work,daemon=True);active.append((t,conn));t.start();require(start.wait(2),'worker not started')
+  require(pg_probe.observe_lock(m,pid,done,timeout=2),'worker not observed waiting')
+  return t,done,res
+ def finish(t,done,res):
+  require(done.wait(5),'worker timed out');t.join(1)
+  if t.is_alive(): raise WorkerStillAlive('worker still active')
+  active[:]=[x for x in active if x[0] is not t]
+  return res[0]
+ try:
+  with m.cursor() as q:
+   for name in ('schema.sql','definer.sql','effect_schema.sql','fence.sql'):q.execute((BASE/name).read_text())
+  m.commit()
+  x=make();require(call(a,x)=='admitted','positive');a.commit();require(receipt_count(x)==1,'receipt');require(call(a,x)=='intent_denied','duplicate');a.rollback();require(receipt_count(x)==1,'duplicate receipt')
+  x=make()
+  with a.cursor() as q:q.execute('SELECT fence_fixture.invalidate_source(%s,%s)',(x[1],x[5]));require(q.fetchone()==(1,),'invalidate')
+  a.commit();require(call(b,x)=='source_denied','stale');b.rollback();require(receipt_count(x)==0,'stale receipt')
+  x=make()
+  with a.cursor() as q:q.execute('UPDATE gate_fixture.policy SET authority=false,generation=%s WHERE scope=%s',('v2',x[3]))
+  a.commit();require(call(b,x)=='policy_denied','revoked');b.rollback()
+  # Invalidation holds source lock before admission; admission must wait then deny.
+  x=make()
+  with a.cursor() as q:q.execute('SELECT fence_fixture.invalidate_source(%s,%s)',(x[1],x[5]));q.fetchone()
+  t,done,res=start_wait(b,lambda:call(b,x));a.commit();require(finish(t,done,res)==('ok','source_denied'),'invalidation first');b.rollback()
+  # Admission holds locks before invalidation; invalidation waits until commit.
+  x=make();require(call(a,x)=='admitted','admission first')
+  def invalidate():
+   with b.cursor() as q:q.execute('SELECT fence_fixture.invalidate_source(%s,%s)',(x[1],x[5]));v=q.fetchone()[0]
+   b.commit();return v
+  t,done,res=start_wait(b,invalidate);a.commit();require(finish(t,done,res)==('ok',1),'invalidation after admit');require(receipt_count(x)==1,'admission receipt absent')
+  # Revocation after admission starts must wait on policy row until admission ends.
+  x=make();require(call(a,x)=='admitted','policy lock admission')
+  def revoke():
+   with b.cursor() as q:q.execute('UPDATE gate_fixture.policy SET generation=%s,authority=false WHERE scope=%s',('v2',x[3]))
+   b.commit();return 'revoked'
+  t,done,res=start_wait(b,revoke);a.commit();require(finish(t,done,res)==('ok','revoked'),'policy revoke did not wait')
+  # Failure inserting receipt rolls back the state transition in the same transaction.
+  first=make();require(call(a,first)=='admitted','first receipt');a.commit()
+  second=list(make());second[8]=first[8]
+  try: call(a,tuple(second))
+  except psycopg.errors.UniqueViolation: a.rollback()
+  else: raise AssertionError('duplicate receipt did not fail')
+  with m.cursor() as q:q.execute('SELECT state,version FROM bioplatform_integration.effect_intents WHERE intent_id=%s',(second[0],));row=q.fetchone()
+  m.commit();require(row==('authorized',0),'receipt failure did not roll back')
+  # A caller cannot substitute a different source generation or scope for binding.
+  x=make();wrong=list(x);wrong[6]=1;require(call(a,tuple(wrong))=='binding_denied','binding substitution');a.rollback()
+  return {'checks':['admit_once_receipt','stale_source_denied','revoked_policy_denied','invalidation_first_waits_then_denies','admission_first_invalidation_waits','policy_revocation_waits_for_admission','receipt_collision_rollback','binding_substitution_denied'],
+   'limits':['fixture admin role; no tenant enforcement or real authentication','serialization only for cooperating DB updates','Drive may change outside the DB between observation and dispatch','external effect, receipt and DB commit are not atomic','not production ready or deployed']}
+ except pg_probe.AmbiguousCleanup:
+  ambiguous=True;raise
+ finally:
+  for t,c in active:
+   try:pg_probe.stop_worker(t,c)
+   except pg_probe.AmbiguousCleanup:ambiguous=True
+  if not ambiguous:
+   for c in (a,b,m):c.close()
+  else:raise WorkerStillAlive('cluster retained; reconcile workers')
+
+def main():
+ with GLOBAL.open('a+') as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB);pg_probe.probe=probe;pg_probe.main()
+if __name__=='__main__':main()

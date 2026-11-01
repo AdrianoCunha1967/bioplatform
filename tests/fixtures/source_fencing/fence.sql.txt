@@ -1,0 +1,61 @@
+-- SYNTHETIC fixture only. Existing gate_fixture and bioplatform_integration required.
+-- No production grants/roles; API caller must run in a transaction and commit.
+BEGIN;
+CREATE SCHEMA fence_fixture;
+REVOKE ALL ON SCHEMA fence_fixture FROM PUBLIC;
+CREATE TABLE fence_fixture.sources (
+ tenant text NOT NULL, source_id text NOT NULL, generation bigint NOT NULL CHECK (generation >= 0),
+ source_version text NOT NULL CHECK (source_version <> ''), valid boolean NOT NULL,
+ PRIMARY KEY (tenant, source_id)
+);
+CREATE TABLE fence_fixture.bindings (
+ tenant text NOT NULL, intent_id uuid NOT NULL, scope text NOT NULL, policy_generation text NOT NULL,
+ source_id text NOT NULL, source_generation bigint NOT NULL, source_version text NOT NULL,
+ PRIMARY KEY (tenant, intent_id),
+ FOREIGN KEY (tenant, intent_id) REFERENCES bioplatform_integration.effect_intents(tenant_id,intent_id),
+ FOREIGN KEY (tenant, source_id) REFERENCES fence_fixture.sources(tenant,source_id),
+ FOREIGN KEY (scope) REFERENCES gate_fixture.policy(scope)
+);
+CREATE FUNCTION fence_fixture.invalidate_source(p_tenant text, p_source text)
+RETURNS bigint LANGUAGE plpgsql SET search_path=pg_catalog,pg_temp AS $$
+DECLARE n bigint;
+BEGIN
+ UPDATE fence_fixture.sources SET generation=generation+1,valid=false
+ WHERE tenant=p_tenant AND source_id=p_source RETURNING generation INTO n;
+ IF NOT FOUND THEN RAISE EXCEPTION 'source not found'; END IF;
+ RETURN n;
+END $$;
+-- Admission serializes with policy and source writes in fixed policy->source->intent order.
+-- 'dispatched' denotes only durable internal admission here, not a provider response.
+CREATE FUNCTION fence_fixture.admit(p_intent uuid, p_tenant text, p_expected_version bigint,
+ p_scope text, p_policy_generation text, p_source text, p_source_generation bigint,
+ p_source_version text, p_receipt uuid)
+RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog,pg_temp AS $$
+DECLARE pgeneration text; authorized boolean; sgeneration bigint; sversion text; svalid boolean;
+        new_version bigint; proc text;
+BEGIN
+ -- Binding is trusted, immutable fixture data, not supplied by an untrusted caller.
+ PERFORM 1 FROM fence_fixture.bindings WHERE tenant=p_tenant AND intent_id=p_intent
+   AND scope=p_scope AND policy_generation=p_policy_generation AND source_id=p_source
+   AND source_generation=p_source_generation AND source_version=p_source_version FOR SHARE;
+ IF NOT FOUND THEN RETURN 'binding_denied'; END IF;
+ SELECT generation, authority INTO pgeneration,authorized FROM gate_fixture.policy
+ WHERE scope=p_scope FOR SHARE;
+ IF NOT FOUND OR pgeneration IS DISTINCT FROM p_policy_generation OR authorized IS NOT TRUE THEN RETURN 'policy_denied'; END IF;
+ SELECT generation,source_version,valid INTO sgeneration,sversion,svalid FROM fence_fixture.sources
+ WHERE tenant=p_tenant AND source_id=p_source FOR SHARE;
+ IF NOT FOUND OR sgeneration IS DISTINCT FROM p_source_generation OR sversion IS DISTINCT FROM p_source_version OR svalid IS NOT TRUE THEN RETURN 'source_denied'; END IF;
+ UPDATE bioplatform_integration.effect_intents SET state='dispatched',version=version+1,updated_at=clock_timestamp()
+ WHERE tenant_id=p_tenant AND intent_id=p_intent AND state='authorized' AND version=p_expected_version
+   AND authorization_expires_at > clock_timestamp()
+ RETURNING version,procedure_version INTO new_version,proc;
+ IF NOT FOUND THEN RETURN 'intent_denied'; END IF;
+ INSERT INTO bioplatform_integration.execution_receipts
+ (receipt_id,intent_id,tenant_id,intent_version,state,occurred_at,procedure_version,implementation_version,version_refs)
+ VALUES (p_receipt,p_intent,p_tenant,new_version,'dispatched',clock_timestamp(),proc,'fence-fixture-v1',
+ jsonb_build_object('source_generation',p_source_generation,'source_version',p_source_version,'policy_generation',p_policy_generation));
+ RETURN 'admitted';
+END $$;
+REVOKE ALL ON ALL TABLES IN SCHEMA fence_fixture FROM PUBLIC;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA fence_fixture FROM PUBLIC;
+COMMIT;

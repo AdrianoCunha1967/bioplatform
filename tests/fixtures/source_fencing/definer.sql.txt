@@ -1,0 +1,71 @@
+-- SYNTHETIC ONLY. Run in the new disposable database as its fixture admin.
+-- Schema and fixture tables must already exist; these roles must not exist.
+BEGIN;
+CREATE ROLE fixture_gate_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+CREATE ROLE fixture_gate_executor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+ALTER TABLE gate_fixture.requests ADD COLUMN actor name NOT NULL;
+CREATE TABLE gate_fixture.scope_acl (actor name NOT NULL, scope text NOT NULL REFERENCES gate_fixture.policy(scope), PRIMARY KEY(actor,scope));
+ALTER TABLE gate_fixture.scope_acl OWNER TO fixture_gate_owner;
+ALTER SCHEMA gate_fixture OWNER TO fixture_gate_owner;
+ALTER TABLE gate_fixture.policy OWNER TO fixture_gate_owner;
+ALTER TABLE gate_fixture.generations OWNER TO fixture_gate_owner;
+ALTER TABLE gate_fixture.requests OWNER TO fixture_gate_owner;
+ALTER TABLE gate_fixture.receipts OWNER TO fixture_gate_owner;
+REVOKE ALL ON SCHEMA gate_fixture FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA gate_fixture FROM PUBLIC;
+GRANT USAGE ON SCHEMA gate_fixture TO fixture_gate_executor;
+
+CREATE FUNCTION gate_fixture.prepare_change(p_id uuid, p_scope text, p_expected text, p_generation text, p_authority boolean)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
+DECLARE r gate_fixture.requests%ROWTYPE;
+BEGIN
+  IF p_id IS NULL OR p_scope IS NULL OR p_scope = '' OR p_expected IS NULL OR p_expected = '' OR p_generation IS NULL OR p_generation = '' OR p_expected = p_generation OR p_authority IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE='22023', MESSAGE='invalid change';
+  END IF;
+  PERFORM 1 FROM gate_fixture.scope_acl WHERE actor = session_user AND scope = p_scope FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501', MESSAGE='scope denied'; END IF;
+  INSERT INTO gate_fixture.requests(request_id,scope,expected,generation,authority,state,actor)
+  VALUES(p_id,p_scope,p_expected,p_generation,p_authority,'pending',session_user)
+  ON CONFLICT (request_id) DO NOTHING;
+  SELECT * INTO r FROM gate_fixture.requests WHERE request_id=p_id;
+  IF NOT FOUND OR r.actor IS DISTINCT FROM session_user OR r.scope IS DISTINCT FROM p_scope OR r.expected IS DISTINCT FROM p_expected OR r.generation IS DISTINCT FROM p_generation OR r.authority IS DISTINCT FROM p_authority THEN
+    RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='request mismatch';
+  END IF;
+  RETURN r.state;
+END $fn$;
+
+CREATE FUNCTION gate_fixture.apply_change(p_id uuid, p_scope text, p_expected text, p_generation text, p_authority boolean)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
+DECLARE r gate_fixture.requests%ROWTYPE; current_generation text; changed text;
+BEGIN
+  IF p_id IS NULL OR p_scope IS NULL OR p_scope = '' OR p_expected IS NULL OR p_expected = '' OR p_generation IS NULL OR p_generation = '' OR p_expected = p_generation OR p_authority IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE='22023', MESSAGE='invalid change';
+  END IF;
+  PERFORM 1 FROM gate_fixture.scope_acl WHERE actor = session_user AND scope = p_scope FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501', MESSAGE='scope denied'; END IF;
+  SELECT * INTO r FROM gate_fixture.requests WHERE request_id=p_id FOR UPDATE;
+  IF NOT FOUND OR r.actor IS DISTINCT FROM session_user OR r.scope IS DISTINCT FROM p_scope OR r.expected IS DISTINCT FROM p_expected OR r.generation IS DISTINCT FROM p_generation OR r.authority IS DISTINCT FROM p_authority THEN
+    RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='request mismatch';
+  END IF;
+  IF r.state IN ('confirmed','conflict') THEN RETURN r.state; END IF;
+  SELECT generation INTO current_generation FROM gate_fixture.policy WHERE scope=p_scope FOR NO KEY UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='missing scope'; END IF;
+  IF current_generation IS DISTINCT FROM p_expected THEN
+    UPDATE gate_fixture.requests SET state='conflict' WHERE request_id=p_id AND state='pending';
+    RETURN 'conflict';
+  END IF;
+  INSERT INTO gate_fixture.generations(scope,generation) VALUES(p_scope,p_generation);
+  UPDATE gate_fixture.policy SET generation=p_generation, authority=p_authority WHERE scope=p_scope AND generation=p_expected RETURNING generation INTO changed;
+  IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='CAS lost'; END IF;
+  INSERT INTO gate_fixture.receipts(request_id,scope,generation) VALUES(p_id,p_scope,p_generation);
+  UPDATE gate_fixture.requests SET state='confirmed' WHERE request_id=p_id AND state='pending';
+  RETURN 'confirmed';
+END $fn$;
+
+ALTER FUNCTION gate_fixture.prepare_change(uuid,text,text,text,boolean) OWNER TO fixture_gate_owner;
+ALTER FUNCTION gate_fixture.apply_change(uuid,text,text,text,boolean) OWNER TO fixture_gate_owner;
+REVOKE ALL ON FUNCTION gate_fixture.prepare_change(uuid,text,text,text,boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION gate_fixture.apply_change(uuid,text,text,text,boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION gate_fixture.prepare_change(uuid,text,text,text,boolean) TO fixture_gate_executor;
+GRANT EXECUTE ON FUNCTION gate_fixture.apply_change(uuid,text,text,text,boolean) TO fixture_gate_executor;
+COMMIT;
