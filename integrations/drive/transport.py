@@ -27,12 +27,36 @@ class DriveHTTPTransport:
         self._opener = opener if opener is not None else build_opener(NoRedirect())
 
     def get(self, path, *, params, max_bytes):
+        """Legacy materialized read; shares all HTTP checks with streaming."""
+        chunks = []
+
+        def collect(chunk):
+            chunks.append(chunk)
+            return len(chunk)
+
+        self._request_to(path, params=params, max_bytes=max_bytes, write=collect)
+        return b''.join(chunks)
+
+    def stream_to(self, path, *, params, max_bytes, write):
+        """Write bounded chunks to a trusted private stage; never commit it.
+
+        A transport overriding get may enforce an additional regional or policy
+        boundary. It must implement its own qualified streaming path explicitly.
+        Inheriting this method must not silently bypass that boundary.
+        """
+        if getattr(self.get, '__func__', None) is not DriveHTTPTransport.get:
+            raise DocumentAccessError('transport streaming requires explicit qualification')
+        self._request_to(path, params=params, max_bytes=max_bytes, write=write)
+
+    def _request_to(self, path, *, params, max_bytes, write):
         if type(path) is not str or re.fullmatch(r'files(?:/[A-Za-z0-9_-]{1,256}(?:/(?:export|permissions))?)?', path) is None:
             raise DocumentAccessError('unsupported Drive resource')
         if type(max_bytes) is not int or not 1 <= max_bytes <= 64 * 1024 * 1024:
             raise DocumentAccessError('invalid response limit')
         if type(params) is not dict or any(type(k) is not str or type(v) is not str or len(v) > 8192 for k, v in params.items()):
             raise DocumentAccessError('invalid Drive parameters')
+        if not callable(write):
+            raise DocumentAccessError('invalid stage writer')
         url = 'https://www.googleapis.com/drive/v3/' + path
         if params:
             url += '?' + urlencode(params)
@@ -44,17 +68,20 @@ class DriveHTTPTransport:
             with self._opener.open(request, timeout=self._timeout) as response:
                 if response.getcode() != 200 or response.geturl() != url:
                     raise DocumentAccessError('unexpected Drive response')
-                chunks = []
                 size = 0
                 while True:
-                    chunk = response.read(min(65536, max_bytes - size + 1))
+                    read_size = min(65536, max_bytes - size + 1)
+                    chunk = response.read(read_size)
+                    if type(chunk) is not bytes or len(chunk) > read_size:
+                        raise DocumentAccessError('invalid stream chunk')
                     if not chunk:
                         break
                     size += len(chunk)
                     if size > max_bytes:
                         raise DocumentAccessError('response exceeds byte limit')
-                    chunks.append(chunk)
-                return b''.join(chunks)
+                    written = write(chunk)
+                    if type(written) is not int or written != len(chunk):
+                        raise DocumentAccessError('incomplete stage write')
         except Exception:
             # Provider/supplier exceptions can contain token, URL, headers and body.
             # Do not retain their textual details or expose chained tracebacks.

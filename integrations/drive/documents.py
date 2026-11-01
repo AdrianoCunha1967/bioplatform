@@ -6,7 +6,7 @@ import hashlib
 import re
 
 from integrations.common import ContractError, canonical_json, make_effect_intent, parse_json
-from .models import (AccessDependency, DocumentInspection, DocumentRead, DocumentRef, EvidenceResult,
+from .models import (AccessDependency, DocumentCapture, DocumentInspection, DocumentRead, DocumentRef, EvidenceResult,
                      EvidenceSpan, SearchHit, SearchPage, mime_type, source_id, text)
 from .policy import DocumentPolicy
 from .transport import DocumentAccessError
@@ -228,65 +228,74 @@ class DriveDocuments:
             raise DocumentAccessError('capture clock must return aware UTC')
         return now.isoformat().replace('+00:00', 'Z')
 
+    def _prepare_read(self, source_id_value):
+        """Shared policy/path/MIME resolution for inspection and both read APIs."""
+        _, effective, dependencies = self._resolve(source_id_value)
+        self._download_allowed(effective)
+        identity, mime = effective['id'], effective['mimeType']
+        if mime in _EXPORTS:
+            content_mime = _EXPORTS[mime]
+            path, params, limit = 'files/' + identity + '/export', {'mimeType': content_mime}, self._policy.export_limit
+        elif mime in _BLOBS:
+            content_mime = mime
+            path, params, limit = 'files/' + identity, {'alt': 'media', 'supportsAllDrives': 'true'}, self._policy.blob_limit
+        else:
+            raise DocumentAccessError('unsupported source content type')
+        inspection = DocumentInspection(
+            source_id_value, identity, effective['version'], mime, content_mime,
+            self._policy.tenant_id, self._policy.company_id, self._policy.project_id,
+            self._policy.access_policy_id, dependencies)
+        return inspection, path, params, limit
+
     def inspect_document(self, source_id_value):
         """Inspect scoped source metadata without reading or returning content."""
         try:
-            _, effective, dependencies = self._resolve(source_id_value)
-            self._download_allowed(effective)
-            mime = effective['mimeType']
-            if mime not in _EXPORTS and mime not in _BLOBS:
-                raise DocumentAccessError('unsupported source content type')
-            self._verify_snapshot(source_id_value, dependencies)
-            return DocumentInspection(
-                source_id_value, effective['id'], effective['version'], mime,
-                _EXPORTS.get(mime, mime), self._policy.tenant_id,
-                self._policy.company_id, self._policy.project_id,
-                self._policy.access_policy_id, dependencies)
+            inspection, _, _, _ = self._prepare_read(source_id_value)
+            self._verify_snapshot(source_id_value, inspection.dependencies)
+            return inspection
         except Exception:
             raise DocumentAccessError('document unavailable, denied or changed') from None
 
+    def _reference(self, inspection, digest):
+        return DocumentRef('google_drive', inspection.effective_source_id, inspection.revision,
+            digest, inspection.content_mime, inspection.company_id, inspection.project_id,
+            inspection.access_policy_id, self._clock_string())
+
+    def _check_capture_collision(self, ref, inspection):
+        previous = self._captures.get(ref)
+        if ref in self._invalid_captures:
+            raise _CaptureCollision()
+        if previous is not None and (previous != inspection.dependencies
+                or self._capture_requests.get(ref) != inspection.requested_source_id):
+            self._invalid_captures.add(ref)
+            self._captures.pop(ref, None)
+            self._capture_requests.pop(ref, None)
+            self._invalidate(ref.source_id)
+            raise _CaptureCollision()
+
+    def _record_capture(self, ref, inspection):
+        self._captures[ref] = inspection.dependencies
+        self._capture_requests[ref] = inspection.requested_source_id
+
     def get_document(self, source_id_value):
-        """Read bytes only after both scope and explicit effective canDownload checks."""
+        """Legacy materialized read, preserving actual DocumentRead.content."""
         media_started = False
         try:
-            _, effective, dependencies = self._resolve(source_id_value)
-            self._download_allowed(effective)
-            identity, mime = effective['id'], effective['mimeType']
-            if mime in _EXPORTS:
-                content_mime = _EXPORTS[mime]
-                path, params, limit = 'files/' + identity + '/export', {'mimeType': content_mime}, self._policy.export_limit
-            elif mime not in _BLOBS:
-                raise DocumentAccessError('unsupported source content type')
-            else:
-                content_mime = mime
-                path, params, limit = 'files/' + identity, {'alt': 'media', 'supportsAllDrives': 'true'}, self._policy.blob_limit
+            inspection, path, params, limit = self._prepare_read(source_id_value)
             media_started = True
             try:
                 content = self._transport.get(path, params=params, max_bytes=limit)
                 if type(content) is not bytes or len(content) > limit:
                     raise DocumentAccessError('invalid or oversized content response')
             except Exception:
-                if identity != source_id_value:
-                    self._invalidate(identity, captures=True)
+                if inspection.effective_source_id != source_id_value:
+                    self._invalidate(inspection.effective_source_id, captures=True)
                 raise
-            self._verify_snapshot(source_id_value, dependencies)
-            ref = DocumentRef('google_drive', identity, effective['version'],
-                hashlib.sha256(content).hexdigest(), content_mime,
-                self._policy.company_id, self._policy.project_id, self._policy.access_policy_id,
-                self._clock_string())
-            previous = self._captures.get(ref)
-            if ref in self._invalid_captures:
-                raise _CaptureCollision()
-            if previous is not None and (previous != dependencies
-                                         or self._capture_requests.get(ref) != source_id_value):
-                self._invalid_captures.add(ref)
-                self._captures.pop(ref, None)
-                self._capture_requests.pop(ref, None)
-                self._invalidate(identity)
-                raise _CaptureCollision()
-            self._captures[ref] = dependencies
-            self._capture_requests[ref] = source_id_value
-            return DocumentRead(ref, content, source_id_value, dependencies)
+            self._verify_snapshot(source_id_value, inspection.dependencies)
+            ref = self._reference(inspection, hashlib.sha256(content).hexdigest())
+            self._check_capture_collision(ref, inspection)
+            self._record_capture(ref, inspection)
+            return DocumentRead(ref, content, source_id_value, inspection.dependencies)
         except _CaptureCollision:
             self._invalidate(source_id_value)
             raise DocumentAccessError('document unavailable, denied or changed') from None
@@ -294,6 +303,72 @@ class DriveDocuments:
             if media_started:
                 self._invalidate(source_id_value, captures=True)
             raise DocumentAccessError('document unavailable, denied or changed') from None
+
+    def capture_to_sink(self, source_id_value, sink_factory):
+        """Capture to a trusted transaction, returning metadata only after commit.
+
+        sink_factory(inspection) must return a private CaptureSink. Neither the
+        factory nor stage is request-supplied; the trusted runtime owns its scope,
+        storage, quotas and atomic verified commit/abort behavior. No backend is
+        installed here. Unsupported streaming transports fail closed, never fall
+        back to get(). Calls are synchronous; interruption cannot preempt blocked
+        provider/sink I/O. Sequential revalidation is not a provider transaction.
+        """
+        sink = None
+        commit_started = False
+        media_started = False
+        inspection = None
+        try:
+            if not callable(sink_factory) or not callable(getattr(self._transport, 'stream_to', None)):
+                raise DocumentAccessError('streaming capture unavailable')
+            inspection, path, params, limit = self._prepare_read(source_id_value)
+            self._verify_snapshot(source_id_value, inspection.dependencies)
+            sink = sink_factory(inspection)
+            if any(not callable(getattr(sink, method, None)) for method in ('write', 'commit', 'abort')):
+                raise DocumentAccessError('invalid capture transaction')
+            digest, size = hashlib.sha256(), 0
+
+            def write(chunk):
+                nonlocal size
+                if type(chunk) is not bytes or not 1 <= len(chunk) <= 65536 or size + len(chunk) > limit:
+                    raise DocumentAccessError('invalid or oversized stream')
+                written = sink.write(chunk)
+                if type(written) is not int or written != len(chunk):
+                    raise DocumentAccessError('incomplete capture write')
+                digest.update(chunk)
+                size += len(chunk)
+                return written
+
+            media_started = True
+            self._transport.stream_to(path, params=params, max_bytes=limit, write=write)
+            ref = self._reference(inspection, digest.hexdigest())
+            capture = DocumentCapture(ref, inspection, size)
+            self._check_capture_collision(ref, inspection)
+            # No publication until the entire original path, ACL and capability
+            # have been checked again after the last staged byte.
+            self._verify_snapshot(source_id_value, inspection.dependencies)
+            commit_started = True
+            sink.commit(capture)
+            self._record_capture(ref, inspection)
+            return capture
+        except BaseException as error:
+            if media_started:
+                self._invalidate(source_id_value, captures=True)
+                if inspection.effective_source_id != source_id_value:
+                    self._invalidate(inspection.effective_source_id, captures=True)
+            if commit_started:
+                # Commit may already have published the complete immutable object.
+                # Never abort/retry it or claim an exception proves absence.
+                raise DocumentAccessError('capture commit outcome unknown; reconciliation required') from None
+            if not isinstance(error, Exception):
+                raise
+            raise DocumentAccessError('stream capture unavailable, denied or changed') from None
+        finally:
+            if sink is not None and not commit_started:
+                try:
+                    sink.abort()
+                except BaseException:
+                    raise DocumentAccessError('capture rollback failed; reconciliation required') from None
 
     def _check_ref(self, reference):
         if type(reference) is not DocumentRef or (reference.company_id, reference.project_id, reference.access_policy_id) != (

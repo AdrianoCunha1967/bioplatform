@@ -3,6 +3,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 import re
+from typing import Protocol
 
 from integrations.common import ContractError, canonical_json
 
@@ -169,6 +170,44 @@ class DocumentRead:
     content: bytes
     requested_source_id: str
     dependencies: tuple[AccessDependency, ...]
+
+
+@dataclass(frozen=True)
+class DocumentCapture:
+    """Metadata for a committed stream; contains no materialized content."""
+    reference: DocumentRef
+    inspection: DocumentInspection
+    size_bytes: int
+
+    def __post_init__(self):
+        if type(self.reference) is not DocumentRef or type(self.inspection) is not DocumentInspection:
+            raise ContractError('invalid capture metadata')
+        if type(self.size_bytes) is not int or not 0 <= self.size_bytes <= 64 * 1024 * 1024:
+            raise ContractError('invalid capture size')
+        if (self.reference.source_id, self.reference.revision, self.reference.mime,
+                self.reference.company_id, self.reference.project_id, self.reference.access_policy_id) != (
+                self.inspection.effective_source_id, self.inspection.revision, self.inspection.content_mime,
+                self.inspection.company_id, self.inspection.project_id, self.inspection.access_policy_id):
+            raise ContractError('capture metadata mismatch')
+
+
+class CaptureSink(Protocol):
+    """Trusted transaction supplied by the runtime, not an agent request.
+
+    Factory creates an isolated private stage bound to DocumentInspection.
+    write must accept the full chunk and return its exact byte count.
+    commit must verify stored size/hash before atomic immutable publication.
+    After commit starts, any exception/interruption means outcome unknown: no
+    abort or retry is attempted. The runtime must reconcile the same transaction
+    identity/version retained by the sink; no result is released by this method.
+    abort must be idempotent and remove the private stage before commit starts.
+    Backend implementations, reconciliation and durability are runtime gates.
+    """
+    def write(self, chunk: bytes) -> int: ...
+
+    def commit(self, capture: DocumentCapture) -> None: ...
+
+    def abort(self) -> None: ...
 
 
 @dataclass(frozen=True)
