@@ -128,9 +128,37 @@ dictionary such as `approved=true` has no authority. Review/accepted native IDs
 must be distinct. Decision binding and native authorization are rechecked before
 dispatch; an `EffectIntent` hash or approval reference alone authorizes nothing.
 
-`reconcile_effect` requires exact context, intent, operation, payload hash and
-external native ID in a trusted receipt. Project receipts use project IDs. A
-missing/unknown result holds; no title lookup or blind retry occurs. A confirmed
+`reconcile_effect` requires exact context, intent, operation ID and type,
+procedure version, payload hash and external native ID in a trusted receipt.
+It also recomputes the bridge
+intent ID and idempotency key from the context, operation type and operation ID;
+changing the type while retaining the original intent is quarantined. This is
+an integrity check, not a signature or proof of authority. Older records made
+with another intent/key scheme must be inventoried and reconciled before use;
+do not rewrite identities for attempts with unknown outcomes. Project receipts
+use project IDs. It
+also requires `active_attempt_id`, supplied by a trusted worker from its durable
+dispatch ledger, and an exactly matching `attempt_id` on the trusted receipt.
+The worker must reserve a new attempt identity before each dispatch, retain the
+same logical idempotency key across retries, bind receipts to their actual
+dispatch, and prevent a new dispatch while any previous outcome remains unknown.
+The effect, its version, immutable metadata (including procedure version) and
+active attempt must be read as one consistent ledger
+snapshot, and applying a planned transition must use CAS that fixes that version
+and attempt. Otherwise a stale attempt read could be combined with a later
+effect state. This function does not enforce that cross-record transaction.
+Missing, malformed or mismatched attempt bindings hold reconciliation when the
+rest of the receipt is valid. A receipt missing the required operation type or
+procedure version is quarantined as an invalid binding; this includes legacy
+receipts without those fields. Existing callers without the attempt binding therefore hold or quarantine
+rather than interpreting a receipt. Do not invent an attempt binding where the
+provider or runtime cannot establish it.
+The current integration migration has no attempt ledger, and the existing closed
+ExecutionReceipt v1 schema has no attempt field; a future adapter must establish
+and persist the relationship without treating an invented field as native proof.
+This pure check does not implement or authenticate the ledger, assign attempts,
+prove that a provider's failure is final, or ensure external exactly-once effects.
+A missing/unknown result holds; no title lookup or blind retry occurs. A confirmed
 failure permits a *plan* of common graph edges appropriate to the actual current
 state, ending in `failed_confirmed → prepared`. The runtime must durably persist
 each edge and reauthorize before retry. Prepared/undispatched effects cannot

@@ -551,46 +551,174 @@ class BridgeTest(unittest.TestCase):
         effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=5)
         base = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
                 "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
-                "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "confirmed"}
+                "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "confirmed",
+                "attempt_id": "dispatch-attempt-2", "operation_type": "linear.propose_review", "procedure_version": "linear-bridge.offline.v1"}
         self.assertEqual(b.reconcile_effect(effect, self.mapping, None)["action"], "hold_reconcile")
         for outcome, expected in (("unknown", "hold_reconcile"), ("confirmed", "record_confirmed"),
                                   ("failed_confirmed", "record_failure_then_retry")):
             receipt = dict(base, outcome=outcome)
-            result = b.reconcile_effect(effect, self.mapping, receipt)
+            result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-2")
             self.assertEqual(result["action"], expected)
         for key, value in (("external_id", "same-title-other-id"), ("payload_sha256", "f" * 64),
                            ("operation_id", "wrong-op")):
-            result = b.reconcile_effect(effect, self.mapping, dict(base, **{key: value}))
+            result = b.reconcile_effect(effect, self.mapping, dict(base, **{key: value}),
+                                        active_attempt_id="dispatch-attempt-2")
             self.assertEqual(result["action"], "quarantine")
 
     def test_effect_must_have_been_dispatched_and_cannot_retry_after_confirmation(self):
         effect = b.plan_execution(self.execution(), self.mapping, linear_revision="lin-v4", now=NOW)["effects"][0]
         receipt = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
                    "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
-                   "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "failed_confirmed"}
-        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt)["action"], "quarantine")
+                   "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "failed_confirmed",
+                   "attempt_id": "dispatch-attempt-1", "operation_type": "linear.propose_review", "procedure_version": "linear-bridge.offline.v1"}
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-1")["action"], "quarantine")
         effect.update(state="confirmed", authorization_ref="native-authority-1", version=6)
-        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt)["action"], "quarantine")
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-1")["action"], "quarantine")
         receipt["outcome"] = "confirmed"
-        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt)["action"], "already_confirmed")
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-1")["action"], "already_confirmed")
+
+    def test_old_failure_receipt_without_current_attempt_binding_cannot_trigger_retry(self):
+        effect = b.plan_execution(self.execution(), self.mapping, linear_revision="lin-v4", now=NOW)["effects"][0]
+        # This is a second dispatch whose outcome is unknown; the logical effect
+        # and payload are deliberately unchanged across retries.
+        effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=10)
+        old_failure = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
+                       "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
+                       "external_id": "li-a", "receipt_id": "native-receipt-1",
+                       "outcome": "failed_confirmed", "attempt_id": "dispatch-attempt-1",
+                       "operation_type": "linear.propose_review", "procedure_version": "linear-bridge.offline.v1"}
+        result = b.reconcile_effect(effect, self.mapping, old_failure)
+        self.assertEqual(result["action"], "hold_reconcile")
+
+    def test_receipt_for_an_older_attempt_cannot_decide_current_outcome(self):
+        effect = b.plan_execution(self.execution(), self.mapping, linear_revision="lin-v4", now=NOW)["effects"][0]
+        effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=10)
+        receipt = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
+                   "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
+                   "external_id": "li-a", "receipt_id": "native-receipt-1",
+                   "outcome": "failed_confirmed", "attempt_id": "dispatch-attempt-1",
+                   "operation_type": "linear.propose_review", "procedure_version": "linear-bridge.offline.v1"}
+        for outcome in ("failed_confirmed", "confirmed"):
+            receipt["outcome"] = outcome
+            result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-2")
+            self.assertEqual(result["action"], "hold_reconcile")
+        receipt["attempt_id"] = "dispatch-attempt-2"
+        receipt["outcome"] = "confirmed"
+        result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-2")
+        self.assertEqual(result["action"], "record_confirmed")
+        receipt["outcome"] = "failed_confirmed"
+        result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-2")
+        self.assertEqual(result["action"], "record_failure_then_retry")
+
+    def test_invalid_or_missing_attempt_binding_holds(self):
+        effect = b.plan_execution(self.execution(), self.mapping, linear_revision="lin-v4", now=NOW)["effects"][0]
+        effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=10)
+        receipt = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
+                   "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
+                   "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "failed_confirmed",
+                   "attempt_id": "dispatch-attempt-2", "operation_type": "linear.propose_review", "procedure_version": "linear-bridge.offline.v1"}
+        for active in (None, "", " dispatch-attempt-2", 2):
+            self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id=active)["action"],
+                             "hold_reconcile")
+        del receipt["attempt_id"]
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-2")["action"],
+                         "hold_reconcile")
+
+    def test_receipt_for_another_operation_type_cannot_confirm_effect(self):
+        effect = b.plan_execution(self.execution(), self.mapping, linear_revision="lin-v4", now=NOW)["effects"][0]
+        effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=10)
+        receipt = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
+                   "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
+                   "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "confirmed",
+                   "attempt_id": "attempt-2", "operation_type": "linear.record_business_acceptance", "procedure_version": "linear-bridge.offline.v1"}
+        result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="attempt-2")
+        self.assertEqual(result["action"], "quarantine")
+        del receipt["operation_type"]
+        result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="attempt-2")
+        self.assertEqual(result["action"], "quarantine")
+
+    def test_changing_effect_operation_and_receipt_cannot_preserve_original_identity(self):
+        effect = b.plan_execution(self.execution(), self.mapping, linear_revision="lin-v4", now=NOW)["effects"][0]
+        effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=10,
+                      operation_type="linear.record_business_acceptance")
+        receipt = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
+                   "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
+                   "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "confirmed",
+                   "attempt_id": "attempt-2", "operation_type": "linear.record_business_acceptance", "procedure_version": "linear-bridge.offline.v1"}
+        result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="attempt-2")
+        self.assertEqual(result["action"], "quarantine")
+
+    def test_attempt_identity_with_invalid_unicode_holds(self):
+        effect = b.plan_execution(self.execution(), self.mapping, linear_revision="lin-v4", now=NOW)["effects"][0]
+        effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=10)
+        invalid = chr(0xD800)
+        receipt = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
+                   "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
+                   "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "failed_confirmed",
+                   "attempt_id": invalid, "operation_type": "linear.propose_review", "procedure_version": "linear-bridge.offline.v1"}
+        result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id=invalid)
+        self.assertEqual(result["action"], "hold_reconcile")
+
+    def test_receipt_identity_with_invalid_unicode_is_quarantined(self):
+        effect = b.plan_execution(self.execution(), self.mapping, linear_revision="lin-v4", now=NOW)["effects"][0]
+        effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=10)
+        receipt = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
+                   "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
+                   "external_id": "li-a", "receipt_id": chr(0xD800), "outcome": "confirmed",
+                   "attempt_id": "attempt-1", "operation_type": "linear.propose_review", "procedure_version": "linear-bridge.offline.v1"}
+        result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="attempt-1")
+        self.assertEqual(result["action"], "quarantine")
+
+    def test_receipt_for_another_procedure_version_cannot_confirm_effect(self):
+        effect = b.plan_execution(self.execution(), self.mapping, linear_revision="lin-v4", now=NOW)["effects"][0]
+        effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=10)
+        receipt = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
+                   "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
+                   "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "confirmed",
+                   "attempt_id": "attempt-1", "operation_type": "linear.propose_review",
+                   "procedure_version": "linear-bridge.offline.old"}
+        result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="attempt-1")
+        self.assertEqual(result["action"], "quarantine")
+        receipt["procedure_version"] = "linear-bridge.offline.v1"
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="attempt-1")["action"],
+                         "record_confirmed")
+        del receipt["procedure_version"]
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="attempt-1")["action"],
+                         "quarantine")
+
+    def test_valid_business_acceptance_receipt_retains_its_own_identity(self):
+        class Authority:
+            def authenticate_and_read(inner, reference):
+                return b.BusinessDecision(reference=reference, principal_id="human-a",
+                    context=self.mapping, linear_revision="lin-v4", decision="accept")
+        effect = b.plan_business_acceptance("decision-1", self.mapping, authority=Authority(),
+                                            linear_revision="lin-v4", now=NOW)["effects"][0]
+        effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=5)
+        receipt = {"context": self.mapping.as_dict(), "operation_id": "decision-1",
+                   "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
+                   "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "confirmed",
+                   "attempt_id": "attempt-1", "operation_type": "linear.record_business_acceptance", "procedure_version": "linear-bridge.offline.v1"}
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="attempt-1")["action"],
+                         "record_confirmed")
 
     def test_recovery_paths_follow_actual_common_state_and_operation_allowlist(self):
         effect = b.plan_execution(self.execution(), self.mapping, linear_revision="lin-v4", now=NOW)["effects"][0]
         effect.update(state="dispatched", authorization_ref="native-authority-1", version=4)
         receipt = {"context": self.mapping.as_dict(), "operation_id": "pc-op-5",
                    "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
-                   "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "failed_confirmed"}
-        result = b.reconcile_effect(effect, self.mapping, receipt)
+                   "external_id": "li-a", "receipt_id": "native-receipt-1", "outcome": "failed_confirmed",
+                   "attempt_id": "dispatch-attempt-1", "operation_type": "linear.propose_review", "procedure_version": "linear-bridge.offline.v1"}
+        result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-1")
         self.assertEqual(result["required_edges"], [["dispatched", "outcome_unknown"],
             ["outcome_unknown", "failed_confirmed"], ["failed_confirmed", "prepared"]])
         effect["state"] = "failed_confirmed"
-        result = b.reconcile_effect(effect, self.mapping, receipt)
+        result = b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-1")
         self.assertEqual(result["required_edges"], [["failed_confirmed", "prepared"]])
         receipt["outcome"] = "confirmed"
-        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt)["action"], "quarantine")
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-1")["action"], "quarantine")
         effect["state"] = "outcome_unknown"
         effect["operation_type"] = "unknown.write"
-        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt)["action"], "quarantine")
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-1")["action"], "quarantine")
 
     def test_execution_invalid_json_domain_is_quarantined(self):
         event = self.execution(payload={"not_allowed": 1.5})
@@ -606,10 +734,11 @@ class BridgeTest(unittest.TestCase):
         effect.update(state="outcome_unknown", authorization_ref="native-authority-1", version=5)
         receipt = {"context": self.mapping.for_entity("Project"), "operation_id": effect["payload"]["operation_id"],
                    "intent_id": effect["intent_id"], "payload_sha256": effect["payload_sha256"],
-                   "external_id": "pp-a", "receipt_id": "native-receipt-1", "outcome": "confirmed"}
-        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt)["action"], "record_confirmed")
+                   "external_id": "pp-a", "receipt_id": "native-receipt-1", "outcome": "confirmed",
+                   "attempt_id": "dispatch-attempt-1", "operation_type": "paperclip.sync_scope", "procedure_version": "linear-bridge.offline.v1"}
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-1")["action"], "record_confirmed")
         receipt["external_id"] = "pi-a"
-        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt)["action"], "quarantine")
+        self.assertEqual(b.reconcile_effect(effect, self.mapping, receipt, active_attempt_id="dispatch-attempt-1")["action"], "quarantine")
 
     def test_effect_payload_detached_and_integrity_checked(self):
         event = self.execution()

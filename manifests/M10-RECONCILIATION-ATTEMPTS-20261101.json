@@ -1,0 +1,41 @@
+{
+  "schema": "bioplatform.candidate-delta-manifest.v1",
+  "created_at_utc": "2026-11-01T12:56:56.235819+00:00",
+  "base_commit": "b0182525418ea8557bc091375895c39583841434",
+  "status": "offline_candidate_not_deployed",
+  "historical_manifest_preserved": "manifests/M10-M11-20261031.json",
+  "files": [
+    {
+      "path": "integrations/linear/bridge.py",
+      "sha256": "1554b2ad4cbf6854ca1aef27d0c8c053a8871582e6de9c82c6122d34da55ee72",
+      "bytes": 28844
+    },
+    {
+      "path": "tests/linear_bridge/test_bridge.py",
+      "sha256": "35bafc8ed63054a4973dcaf6dbaf9b0d37083e4e8217fadcebd171d9e877654a",
+      "bytes": 45962
+    },
+    {
+      "path": "docs/architecture/LINEAR-BRIDGE.md",
+      "sha256": "f2733f6e6c433d9201506fbde7a544af0a83ef4ddf693e7b78725c5210715360",
+      "bytes": 13082
+    }
+  ],
+  "verification": {
+    "scope": "synthetic offline base suite",
+    "tests_run": 252,
+    "failures": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "python": "3.12.3",
+    "common_socket_calls_blocked": true,
+    "network_sandbox_claimed": false
+  },
+  "runtime_gates": [
+    "trusted durable per-dispatch ledger",
+    "consistent effect and attempt snapshot with CAS",
+    "provider receipt binding and finality",
+    "native authority and recovery",
+    "consumer qualification"
+  ]
+}
