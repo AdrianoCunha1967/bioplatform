@@ -7,3 +7,5 @@ Tests require the versions identified in LEIA-RAB-ADAPTER.md and execute explici
 The two test modules were adapted to resolve the repository from this directory, and the SyntheticCredentials fixture was extracted from the prior compatibility test to avoid importing a live broker connector. The underlying adapter was copied without modification.
 
 Reproducibility: `requirements.lock` contains the exact hash-locked dependency set used for the synthetic tests. Provision an isolated environment only from a separately verified local wheelhouse using `pip install --no-index --find-links <wheelhouse> --require-hashes -r experiments/rab/requirements.lock`. Run the two test modules explicitly; they are outside the main CI discovery and are not production health checks. The socket guards cover common Python calls, not subprocess network isolation.
+
+This v2 intentionally removes automatic retry and automatic Drive 401 refresh/replay; see RETRY-POLICY.md. This diverges from the historical handoff.

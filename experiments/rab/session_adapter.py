@@ -304,6 +304,8 @@ class _TokenRequest:
                     raise DocumentAccessError('credential redirect rejected') from None
                 if response.headers.get('Content-Encoding', '').strip().lower() not in ('', 'identity'):
                     raise DocumentAccessError('unsupported credential encoding') from None
+                if response.status_code != 200:
+                    raise DocumentAccessError('credential response rejected') from None
                 content = _read_bounded(response, _TOKEN_RESPONSE_LIMIT)
                 if response.status_code == 200:
                     payload = json.loads(content, object_pairs_hook=_unique_pairs,
@@ -340,7 +342,10 @@ def _secure_session(session):
               or tuple(session.credentials.scopes or ()) != (_READONLY_SCOPE,)):
             return False
         auth = session._auth_request._session
-        if type(auth) is not _AuthSession:
+        if (type(auth) is not _AuthSession or session._max_refresh_attempts != 0
+                or any(type(item.adapters.get('https://')) is not requests.adapters.HTTPAdapter
+                       or item.adapters['https://'].max_retries.total != 0
+                       for item in (session, auth))):
             return False
         for item in (session, auth):
             if (item.trust_env is not False or item.verify is not True or item.cert is not None
@@ -525,10 +530,11 @@ def create_isolated_transport(credentials, *, timeout=20, regional_policy=None):
         auth_session = _AuthSession()
         auth_session.trust_env = False
         auth_session.cookies = requests.cookies.RequestsCookieJar(policy=_NoCookies())
-        auth_session.mount('https://', requests.adapters.HTTPAdapter(max_retries=3))
+        auth_session.mount('https://', requests.adapters.HTTPAdapter(max_retries=0))
         lookups = _LookupState()
-        data_session = _DataSession(dedicated, auth_request=_TokenRequest(auth_session, timeout,
-                                                                         regional_policy, lookups))
+        data_session = _DataSession(dedicated, max_refresh_attempts=0,
+                                    auth_request=_TokenRequest(auth_session, timeout,
+                                                               regional_policy, lookups))
         data_session.trust_env = False
         data_session.cookies = requests.cookies.RequestsCookieJar(policy=_NoCookies())
         data_session.hooks['response'].append(_CloseUnauthorized(lookups))

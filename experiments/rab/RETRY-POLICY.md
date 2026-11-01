@@ -1,0 +1,7 @@
+# Synthetic candidate: no automatic request retries
+
+This v2 is an offline experiment. The original candidate and PR remain unchanged. The OAuth and data HTTP adapters use `max_retries=0`; the regional IAM session already used zero. Non-200 OAuth responses are rejected before their status or body reaches google-auth's retry loop. `AuthorizedSession` uses `max_refresh_attempts=0`, so a Drive 401 is rejected without refreshing and replaying the request. `_secure_session` rejects modified adapter retry counts or refresh attempts before a request.
+
+Synthetic tests check one attempted request for timeouts at OAuth, IAM and Drive; OAuth 429, 500 and `temporarily_unavailable`; a Drive 401; and tampering with configured retry counts. They use mock HTTP responses and block common Python socket calls; they do not prove real network or subprocess isolation. A confirmed 401 no longer triggers automatic recovery: an operator or future orchestrator must reconcile and explicitly authorize a new logical attempt when appropriate.
+
+This policy does not limit explicit caller invocations, prove the Google library cannot initiate any other hidden activity under every condition, enforce a total process deadline, cancel an already submitted request, establish real IAM authority or regional validity, or reconcile outcomes. It does not make an external effect atomic. Identity, signer, scoped policy, sensitive telemetry, worker lifecycle and real runtime remain unqualified; never use this experiment with real credentials. No production interlock has been changed.

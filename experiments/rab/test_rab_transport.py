@@ -353,28 +353,24 @@ class NativeRABTests(unittest.TestCase):
                     self.assertEqual([x[1] for x in calls],[TOKEN,IAM])
                 finally:client.close()
 
-    def test_401_refresh_preserves_regional_header_and_closes_first_response(self):
+    def test_401_with_regional_header_fails_without_retry(self):
         responses=[];self.calls=[]
         def provider(_adapter,prepared,**kwargs):
             with self.lock:self.calls.append((prepared.method,prepared.url,dict(prepared.headers)))
             if prepared.url==TOKEN:
-                n=sum(1 for x in self.calls if x[1]==TOKEN)
-                return self.response(prepared,200,json.dumps({'access_token':'fixture-token-'+str(n),
-                                      'expires_in':3600,'token_type':'Bearer','scope':READ}).encode())
+                return self.response(prepared,200,json.dumps({'access_token':'fixture-token','expires_in':3600,'token_type':'Bearer','scope':READ}).encode())
             if prepared.url==IAM:return self.response(prepared,200,b'{"encodedLocations":"0x2"}')
             if prepared.url==DRIVE:
-                if responses:self.assertTrue(responses[0].raw.closed)
-                r=self.response(prepared,401 if not responses else 200,b'' if not responses else b'ok')
-                responses.append(r);return r
+                response=self.response(prepared,401,b'');responses.append(response);return response
             raise AssertionError('unexpected endpoint')
         client=self.make_transport()
         try:
             with patch.object(requests.adapters.HTTPAdapter,'send',autospec=True,side_effect=provider):
-                self.assertEqual(client.get('files/fixture',params={},max_bytes=2),b'ok')
+                with self.assertRaises(DocumentAccessError):client.get('files/fixture',params={},max_bytes=2)
             with self.lock:requests_to_drive=[x for x in self.calls if x[1]==DRIVE]
-            self.assertEqual(len(requests_to_drive),2)
-            self.assertEqual([x[2].get('x-allowed-locations') for x in requests_to_drive],['0x2','0x2'])
-            self.assertEqual([x[2].get('authorization') for x in requests_to_drive],['Bearer fixture-token-1','Bearer fixture-token-2'])
+            self.assertEqual(len(requests_to_drive),1)
+            self.assertEqual(requests_to_drive[0][2].get('x-allowed-locations'),'0x2')
+            self.assertTrue(responses[0].raw.closed)
         finally:client.close()
 
     def test_401_hook_close_failure_is_reported_by_transport_close(self):
@@ -498,6 +494,82 @@ class NativeRABTests(unittest.TestCase):
             if worker is not None:worker.join(2)
         self.assertFalse(worker.is_alive())
         with self.lock:self.assertFalse(any(x[1]==DRIVE for x in self.calls))
+
+
+    def test_oauth_retryable_responses_fail_once_without_retry(self):
+        for status,body in ((429,b'{}'),(500,b'{}'),(400,b'{"error":"temporarily_unavailable"}')):
+            with self.subTest(status=status):
+                self.credential=Credentials(SyntheticSigner(),service_account_email=EMAIL,token_uri=TOKEN,scopes=[FULL])
+                self.calls=[];self.responses=[]
+                def provider(_adapter,prepared,**kwargs):
+                    with self.lock:self.calls.append(prepared.url)
+                    return self.response(prepared,status,body)
+                client=self.make_transport()
+                try:
+                    with patch.object(requests.adapters.HTTPAdapter,'send',autospec=True,side_effect=provider):
+                        with self.assertRaises(DocumentAccessError):client.get('files/fixture',params={},max_bytes=2)
+                    with self.lock:self.assertEqual(self.calls,[TOKEN])
+                    self.assertTrue(self.responses[0].raw.closed)
+                finally:client.close()
+
+    def test_oauth_timeout_fails_once_without_retry(self):
+        calls=[]
+        def provider(_adapter,prepared,**kwargs):
+            calls.append(prepared.url)
+            raise requests.exceptions.ReadTimeout('synthetic timeout')
+        client=self.make_transport()
+        try:
+            with patch.object(requests.adapters.HTTPAdapter,'send',autospec=True,side_effect=provider):
+                with self.assertRaises(DocumentAccessError):client.get('files/fixture',params={},max_bytes=2)
+            self.assertEqual(calls,[TOKEN])
+        finally:client.close()
+
+    def test_retry_policy_mutation_fails_closed_before_network(self):
+        from session_adapter import create_isolated_transport
+        for mutation in ('oauth_adapter','data_adapter','refresh_attempts'):
+            with self.subTest(mutation=mutation):
+                self.credential=Credentials(SyntheticSigner(),service_account_email=EMAIL,token_uri=TOKEN,scopes=[FULL])
+                client=self.make_transport()
+                try:
+                    if mutation=='oauth_adapter':client._session._auth_request._session.mount('https://',requests.adapters.HTTPAdapter(max_retries=1))
+                    elif mutation=='data_adapter':client._session.mount('https://',requests.adapters.HTTPAdapter(max_retries=1))
+                    else:client._session._max_refresh_attempts=1
+                    with patch.object(requests.adapters.HTTPAdapter,'send',autospec=True,side_effect=AssertionError('network forbidden')) as send:
+                        with self.assertRaises(DocumentAccessError):client.get('files/fixture',params={},max_bytes=2)
+                        send.assert_not_called()
+                finally:client.close()
+
+
+    def test_iam_timeout_does_not_repeat_or_call_drive(self):
+        calls=[]
+        def provider(_adapter,prepared,**kwargs):
+            calls.append(prepared.url)
+            if prepared.url==TOKEN:
+                return self.response(prepared,200,json.dumps({'access_token':'fixture-token','expires_in':3600,'token_type':'Bearer','scope':READ}).encode())
+            if prepared.url==IAM:raise requests.exceptions.ReadTimeout('synthetic IAM timeout')
+            raise AssertionError('Drive must not be called')
+        client=self.make_transport()
+        try:
+            with patch.object(requests.adapters.HTTPAdapter,'send',autospec=True,side_effect=provider):
+                with self.assertRaises(DocumentAccessError):client.get('files/fixture',params={},max_bytes=2)
+            self.assertEqual(calls,[TOKEN,IAM])
+        finally:client.close()
+
+    def test_drive_timeout_does_not_repeat(self):
+        calls=[]
+        def provider(_adapter,prepared,**kwargs):
+            calls.append(prepared.url)
+            if prepared.url==TOKEN:
+                return self.response(prepared,200,json.dumps({'access_token':'fixture-token','expires_in':3600,'token_type':'Bearer','scope':READ}).encode())
+            if prepared.url==IAM:return self.response(prepared,200,b'{"encodedLocations":"0x2"}')
+            if prepared.url==DRIVE:raise requests.exceptions.ReadTimeout('synthetic Drive timeout')
+            raise AssertionError('unexpected request')
+        client=self.make_transport()
+        try:
+            with patch.object(requests.adapters.HTTPAdapter,'send',autospec=True,side_effect=provider):
+                with self.assertRaises(DocumentAccessError):client.get('files/fixture',params={},max_bytes=2)
+            self.assertEqual(calls,[TOKEN,IAM,DRIVE])
+        finally:client.close()
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

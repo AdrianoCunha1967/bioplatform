@@ -118,62 +118,46 @@ class SessionAdapterTests(unittest.TestCase):
             else:
                 self.fail('factory session accepted a second wrapper')
 
-    def test_rejected_google_token_is_refreshed_and_the_m06_read_succeeds(self):
-        calls = []
-
+    def test_rejected_google_token_fails_closed_without_retry(self):
+        calls=[]
         def provider(_session, method, url, **kwargs):
-            calls.append((method, kwargs['headers'].get('authorization'), url, kwargs))
-            if len(calls) == 1:
-                return self.response(401, url)
-            return self.response(200, url, b'content')
-
+            calls.append(url)
+            return self.response(401, url)
         with patch.object(requests.sessions.Session, 'request', autospec=True, side_effect=provider):
-            data = self.adapter().get('files/example', params={'alt':'media'}, max_bytes=7)
+            with self.assertRaises(DocumentAccessError):
+                self.adapter().get('files/example', params={'alt':'media'}, max_bytes=7)
+        self.assertEqual(len(calls),1)
+        self.assertEqual(self.credential.refresh_count,1)
 
-        self.assertEqual(data, b'content')
-        self.assertEqual(self.credential.refresh_count, 2)
-        self.assertEqual([x[1] for x in calls], ['Bearer first-readonly-token','Bearer second-readonly-token'])
-        self.assertTrue(all(x[0] == 'GET' and x[3]['allow_redirects'] is False and x[3]['stream'] is True for x in calls))
-        self.assertTrue(all(x[3]['timeout'] == 7 and x[3]['headers']['Accept-Encoding'] == 'identity' for x in calls))
-        self.assertTrue(self.responses[-1].was_closed)
-
-    def test_factory_closes_first_streamed_401_before_the_retry(self):
+    def test_factory_closes_401_without_retry(self):
         from session_adapter import create_isolated_transport
-        credential = SyntheticCredentials()
-        seen = []
+        calls=[]
         def fake_send(_adapter, prepared, **kwargs):
-            if self.responses:
-                seen.append(self.responses[0].was_closed)
-            response = self.response(401 if not self.responses else 200, prepared.url, b'body')
-            response.request = prepared
+            calls.append(prepared.url)
+            response=self.response(401,prepared.url,b'body');response.request=prepared
             return response
-        client = create_isolated_transport(credential, timeout=7)
+        client=create_isolated_transport(SyntheticCredentials(),timeout=7)
         try:
-            with patch.object(requests.adapters.HTTPAdapter, 'send', autospec=True, side_effect=fake_send):
-                self.assertEqual(client.get('files/example', params={}, max_bytes=4), b'body')
-            self.assertEqual(seen, [True])
-            self.assertTrue(all(r.was_closed for r in self.responses))
-        finally:
-            client.close()
+            with patch.object(requests.adapters.HTTPAdapter,'send',autospec=True,side_effect=fake_send):
+                with self.assertRaises(DocumentAccessError):client.get('files/example',params={},max_bytes=4)
+            self.assertEqual(len(calls),1)
+            self.assertTrue(self.responses[0].was_closed)
+        finally:client.close()
 
-    def test_factory_uses_an_independent_credential_object_for_refresh(self):
+    def test_factory_uses_independent_credential_without_401_retry(self):
         from session_adapter import create_isolated_transport
-        original = SyntheticCredentials()
-        calls = []
-        def fake_send(_adapter, prepared, **kwargs):
+        original=SyntheticCredentials();calls=[]
+        def fake_send(_adapter,prepared,**kwargs):
             calls.append(prepared.headers.get('Authorization'))
-            response=self.response(401 if len(calls)==1 else 200, prepared.url, b'ok')
-            response.request=prepared
+            response=self.response(401,prepared.url,b'ok');response.request=prepared
             return response
         client=create_isolated_transport(original,timeout=7)
         try:
             with patch.object(requests.adapters.HTTPAdapter,'send',autospec=True,side_effect=fake_send):
-                self.assertEqual(client.get('files/example',params={},max_bytes=2),b'ok')
-            self.assertEqual(original.token, 'old-synthetic-token')
-            self.assertEqual(calls, ['Bearer first-readonly-token','Bearer second-readonly-token'])
-            self.assertNotIn('Bearer old-synthetic-token',calls)
-        finally:
-            client.close()
+                with self.assertRaises(DocumentAccessError):client.get('files/example',params={},max_bytes=2)
+            self.assertEqual(original.token,'old-synthetic-token')
+            self.assertEqual(calls,['Bearer first-readonly-token'])
+        finally:client.close()
 
     def test_factory_rejects_shared_or_wrong_scope_credential(self):
         from session_adapter import create_isolated_transport
@@ -260,24 +244,21 @@ class SessionAdapterTests(unittest.TestCase):
             create_isolated_transport(credential,timeout=7)
         self.assertIsNone(credential.token)
 
-    def test_cookies_from_401_do_not_reappear_on_the_retry(self):
+    def test_cookies_from_401_do_not_trigger_retry(self):
         from session_adapter import create_isolated_transport
         calls=[]
-        def fake_send(_adapter, prepared, **kwargs):
+        def fake_send(_adapter,prepared,**kwargs):
             calls.append(prepared.headers.get('Cookie'))
-            response=self.response(401 if len(calls)==1 else 200, prepared.url, b'ok')
-            response.request=prepared
-            if len(calls)==1:
-                msg=Message();msg.add_header('Set-Cookie','synthetic_cookie=value; Path=/')
-                response.raw._original_response=SimpleNamespace(msg=msg)
+            response=self.response(401,prepared.url,b'ok');response.request=prepared
+            msg=Message();msg.add_header('Set-Cookie','synthetic_cookie=value; Path=/')
+            response.raw._original_response=SimpleNamespace(msg=msg)
             return response
         client=create_isolated_transport(SyntheticCredentials(),timeout=7)
         try:
             with patch.object(requests.adapters.HTTPAdapter,'send',autospec=True,side_effect=fake_send):
-                self.assertEqual(client.get('files/example',params={},max_bytes=2),b'ok')
-            self.assertEqual(calls,[None,None])
-        finally:
-            client.close()
+                with self.assertRaises(DocumentAccessError):client.get('files/example',params={},max_bytes=2)
+            self.assertEqual(calls,[None])
+        finally:client.close()
 
     def test_response_is_closed_when_soft_guard_clock_expires_after_headers(self):
         import google.auth.transport.requests as google_requests
@@ -843,8 +824,6 @@ class SessionAdapterTests(unittest.TestCase):
         calls = []
         def provider(_session, method, url, **kwargs):
             calls.append(url)
-            if len(calls) == 1:
-                return self.response(401, url)
             parsed = urlsplit(url)
             self.assertEqual((parsed.scheme,parsed.netloc),('https','www.googleapis.com'))
             path = parsed.path.removeprefix('/drive/v3/')
@@ -860,7 +839,7 @@ class SessionAdapterTests(unittest.TestCase):
         self.assertEqual(read.reference.sha256, hashlib.sha256(b'synthetic content').hexdigest())
         self.assertEqual(read.reference.project_id, 'project-a')
         self.assertEqual({x.source_id for x in read.dependencies}, {'doc','folder','root'})
-        self.assertEqual(self.credential.refresh_count, 2)
+        self.assertEqual(self.credential.refresh_count, 1)
 
     def test_m06_reads_large_synthetic_file_but_denies_media_outside_scope(self):
         sys.path.insert(0, str(MASTER/'tests/document_access'))
