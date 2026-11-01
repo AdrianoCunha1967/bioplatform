@@ -42,6 +42,10 @@ class _Derivative:
     valid: bool = True
 
 
+class _CaptureCollision(Exception):
+    pass
+
+
 class DriveDocuments:
     """One trusted consumer and immutable policy per instance; no ACL decision cache.
 
@@ -61,11 +65,19 @@ class DriveDocuments:
         self._observed = {}
         self._derivatives = {}
         self._captures = {}
+        self._capture_requests = {}
+        self._invalid_captures = set()
 
-    def _invalidate(self, identity):
+    def _invalidate(self, identity, *, captures=False):
         for derivative in self._derivatives.values():
             if any(item.source_id == identity for item in derivative.dependencies):
                 derivative.valid = False
+        if captures:
+            for ref, dependencies in tuple(self._captures.items()):
+                if any(item.source_id == identity for item in dependencies):
+                    self._invalid_captures.add(ref)
+                    self._captures.pop(ref, None)
+                    self._capture_requests.pop(ref, None)
 
     def _json(self, path, params):
         try:
@@ -125,19 +137,24 @@ class DriveDocuments:
                 meta['permissions'] = self._permissions(identity)
             if type(meta['permissions']) is not list:
                 raise DocumentAccessError('invalid source ACL')
+            # Treat the outer list as unordered for snapshot comparison while
+            # preserving entries and multiplicity; provider semantics need review.
+            meta['permissions'] = sorted(meta['permissions'], key=canonical_json)
             digest = hashlib.sha256(canonical_json(meta)).hexdigest()
             if identity in self._observed and self._observed[identity] != digest:
-                self._invalidate(identity)
+                self._invalidate(identity, captures=True)
             self._observed[identity] = digest
             return meta, AccessDependency(identity, meta['version'], digest)
         except Exception:
-            self._invalidate(identity)
+            self._invalidate(identity, captures=True)
             raise DocumentAccessError('source access denied or metadata unavailable') from None
 
     def _walk(self, identity):
         dependencies = {}
         first = None
         expected_drive = None
+        allowed_subtree_reached = not self._policy.subtree_root_ids
+        checked_roots = set()
         for _ in range(self._policy.max_ancestry_depth):
             if identity in dependencies:
                 raise DocumentAccessError('cyclic source ancestry')
@@ -150,8 +167,14 @@ class DriveDocuments:
             elif meta['mimeType'] != _FOLDER:
                 raise DocumentAccessError('invalid source ancestor')
             dependencies[identity] = dependency
+            if identity in self._policy.subtree_root_ids and meta['mimeType'] == _FOLDER:
+                allowed_subtree_reached = True
             if identity in self._policy.root_ids:
-                return first, dependencies
+                if allowed_subtree_reached:
+                    return first, dependencies
+                checked_roots.add(identity)
+                if len(checked_roots) == len(self._policy.root_ids):
+                    raise DocumentAccessError('source is outside permitted subtrees')
             parents = meta.get('parents', [])
             if not parents:
                 raise DocumentAccessError('source is outside policy roots')
@@ -177,7 +200,6 @@ class DriveDocuments:
                     deps[key] = dependency
             return original, effective, tuple(deps[key] for key in sorted(deps))
         except Exception:
-            self._invalidate(identity)
             raise DocumentAccessError('source access denied or changed') from None
 
     @staticmethod
@@ -197,7 +219,7 @@ class DriveDocuments:
         for key in expected.keys() - observed.keys():
             _, observed[key] = self._metadata(key)
         if observed != expected:
-            self._invalidate(identity)
+            self._invalidate(identity, captures=True)
             raise DocumentAccessError('source changed during operation')
 
     def _clock_string(self):
@@ -225,45 +247,52 @@ class DriveDocuments:
 
     def get_document(self, source_id_value):
         """Read bytes only after both scope and explicit effective canDownload checks."""
+        media_started = False
         try:
             _, effective, dependencies = self._resolve(source_id_value)
-            identity, mime = effective['id'], effective['mimeType']
-        except Exception:
-            self._invalidate(source_id_value)
-            raise DocumentAccessError('document unavailable, denied or changed') from None
-
-        # A valid folder or other unsupported type is not itself evidence of a
-        # changed source. Resolution already invalidates observed changes.
-        if mime not in _EXPORTS and mime not in _BLOBS:
-            raise DocumentAccessError('document unavailable, denied or changed') from None
-
-        try:
             self._download_allowed(effective)
+            identity, mime = effective['id'], effective['mimeType']
             if mime in _EXPORTS:
                 content_mime = _EXPORTS[mime]
                 path, params, limit = 'files/' + identity + '/export', {'mimeType': content_mime}, self._policy.export_limit
+            elif mime not in _BLOBS:
+                raise DocumentAccessError('unsupported source content type')
             else:
                 content_mime = mime
                 path, params, limit = 'files/' + identity, {'alt': 'media', 'supportsAllDrives': 'true'}, self._policy.blob_limit
+            media_started = True
             try:
                 content = self._transport.get(path, params=params, max_bytes=limit)
                 if type(content) is not bytes or len(content) > limit:
                     raise DocumentAccessError('invalid or oversized content response')
             except Exception:
                 if identity != source_id_value:
-                    self._invalidate(identity)
+                    self._invalidate(identity, captures=True)
                 raise
             self._verify_snapshot(source_id_value, dependencies)
             ref = DocumentRef('google_drive', identity, effective['version'],
                 hashlib.sha256(content).hexdigest(), content_mime,
                 self._policy.company_id, self._policy.project_id, self._policy.access_policy_id,
                 self._clock_string())
-            previous = {item.source_id: item for item in self._captures.get(ref, ())}
-            previous.update({item.source_id: item for item in dependencies})
-            self._captures[ref] = tuple(previous[key] for key in sorted(previous))
+            previous = self._captures.get(ref)
+            if ref in self._invalid_captures:
+                raise _CaptureCollision()
+            if previous is not None and (previous != dependencies
+                                         or self._capture_requests.get(ref) != source_id_value):
+                self._invalid_captures.add(ref)
+                self._captures.pop(ref, None)
+                self._capture_requests.pop(ref, None)
+                self._invalidate(identity)
+                raise _CaptureCollision()
+            self._captures[ref] = dependencies
+            self._capture_requests[ref] = source_id_value
             return DocumentRead(ref, content, source_id_value, dependencies)
-        except Exception:
+        except _CaptureCollision:
             self._invalidate(source_id_value)
+            raise DocumentAccessError('document unavailable, denied or changed') from None
+        except Exception:
+            if media_started:
+                self._invalidate(source_id_value, captures=True)
             raise DocumentAccessError('document unavailable, denied or changed') from None
 
     def _check_ref(self, reference):
@@ -278,23 +307,44 @@ class DriveDocuments:
 
     def _read_ref(self, reference):
         self._check_ref(reference)
-        if reference not in self._captures:
+        if reference in self._invalid_captures or reference not in self._captures:
             raise DocumentAccessError('reference requires a fresh capture in this consumer')
         original_dependencies = self._captures[reference]
-        read = self.get_document(reference.source_id)
-        if not self._same_content(reference, read.reference):
+        requested_source_id = self._capture_requests.get(reference)
+        if requested_source_id is None:
+            raise DocumentAccessError('capture provenance unavailable')
+        read = None
+        try:
+            # Validate the originally requested path (including any shortcut)
+            # before fetching the effective target again.
+            self._verify_snapshot(requested_source_id, original_dependencies)
+            read = self.get_document(requested_source_id)
+            if not self._same_content(reference, read.reference):
+                raise DocumentAccessError('reference is stale')
+            combined = {item.source_id: item for item in original_dependencies}
+            for item in read.dependencies:
+                if item.source_id in combined and item != combined[item.source_id]:
+                    raise DocumentAccessError('reference access path is stale')
+                combined[item.source_id] = item
+            dependencies = tuple(combined[key] for key in sorted(combined))
+            self._verify_snapshot(requested_source_id, dependencies)
+            if reference in self._invalid_captures or read.reference in self._invalid_captures:
+                raise DocumentAccessError('reference was invalidated')
+            self._captures[read.reference] = dependencies
+            return DocumentRead(read.reference, read.content, read.requested_source_id, dependencies)
+        except Exception:
+            # Failures invalidate the issued reference in this consumer; do not
+            # let restoring old metadata revive it without a fresh capture.
+            refs = {reference}
+            if read is not None:
+                refs.add(read.reference)
+            for stale in refs:
+                self._invalid_captures.add(stale)
+                self._captures.pop(stale, None)
+                self._capture_requests.pop(stale, None)
             self._invalidate(reference.source_id)
-            raise DocumentAccessError('reference is stale')
-        combined = {item.source_id: item for item in original_dependencies}
-        for item in read.dependencies:
-            if item.source_id in combined and item != combined[item.source_id]:
-                self._invalidate(item.source_id)
-                raise DocumentAccessError('reference access path is stale')
-            combined[item.source_id] = item
-        dependencies = tuple(combined[key] for key in sorted(combined))
-        self._verify_snapshot(reference.source_id, dependencies)
-        self._captures[read.reference] = dependencies
-        return DocumentRead(read.reference, read.content, read.requested_source_id, dependencies)
+            self._invalidate(requested_source_id)
+            raise DocumentAccessError('reference unavailable or stale') from None
 
     def search_documents(self, *, page_token=None, page_size=25):
         """One bounded Drive identifier page, filtered by fresh ancestry metadata.

@@ -33,12 +33,15 @@ class DocumentPolicy:
     max_ancestry_depth: int = 32
     blob_limit: int = 64 * 1024 * 1024
     export_limit: int = 10 * 1024 * 1024
+    # If set, every traversed source path must contain at least one of these
+    # folder IDs before reaching an outer root. Empty preserves legacy policy.
+    subtree_root_ids: frozenset[str] = frozenset()
 
     def __post_init__(self):
         try:
             for name in ('tenant_id', 'company_id', 'project_id', 'access_policy_id'):
                 text(getattr(self, name), name, 128)
-            for name in ('root_ids', 'shared_drive_ids'):
+            for name in ('root_ids', 'shared_drive_ids', 'subtree_root_ids'):
                 values = getattr(self, name)
                 if type(values) not in (set, frozenset):
                     raise ContractError('policy identifiers must be sets')
@@ -48,7 +51,7 @@ class DocumentPolicy:
                 object.__setattr__(self, name, values)
             if not self.root_ids or type(self.output_policy) is not OutputPolicy:
                 raise ContractError('source roots and explicit output policy required')
-            if self.root_ids & self.output_policy.destination_ids:
+            if (self.root_ids | self.subtree_root_ids) & self.output_policy.destination_ids:
                 raise ContractError('output roots must be separate from source roots')
             for name, maximum in (('max_ancestry_depth', 128), ('blob_limit', 64 * 1024 * 1024), ('export_limit', 10 * 1024 * 1024)):
                 value = getattr(self, name)
