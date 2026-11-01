@@ -6,7 +6,7 @@ import hashlib
 import re
 
 from integrations.common import ContractError, canonical_json, make_effect_intent, parse_json
-from .models import (AccessDependency, DocumentRead, DocumentRef, EvidenceResult,
+from .models import (AccessDependency, DocumentInspection, DocumentRead, DocumentRef, EvidenceResult,
                      EvidenceSpan, SearchHit, SearchPage, mime_type, source_id, text)
 from .policy import DocumentPolicy
 from .transport import DocumentAccessError
@@ -206,23 +206,53 @@ class DriveDocuments:
             raise DocumentAccessError('capture clock must return aware UTC')
         return now.isoformat().replace('+00:00', 'Z')
 
+    def inspect_document(self, source_id_value):
+        """Inspect scoped source metadata without reading or returning content."""
+        try:
+            _, effective, dependencies = self._resolve(source_id_value)
+            self._download_allowed(effective)
+            mime = effective['mimeType']
+            if mime not in _EXPORTS and mime not in _BLOBS:
+                raise DocumentAccessError('unsupported source content type')
+            self._verify_snapshot(source_id_value, dependencies)
+            return DocumentInspection(
+                source_id_value, effective['id'], effective['version'], mime,
+                _EXPORTS.get(mime, mime), self._policy.tenant_id,
+                self._policy.company_id, self._policy.project_id,
+                self._policy.access_policy_id, dependencies)
+        except Exception:
+            raise DocumentAccessError('document unavailable, denied or changed') from None
+
     def get_document(self, source_id_value):
         """Read bytes only after both scope and explicit effective canDownload checks."""
         try:
             _, effective, dependencies = self._resolve(source_id_value)
-            self._download_allowed(effective)
             identity, mime = effective['id'], effective['mimeType']
+        except Exception:
+            self._invalidate(source_id_value)
+            raise DocumentAccessError('document unavailable, denied or changed') from None
+
+        # A valid folder or other unsupported type is not itself evidence of a
+        # changed source. Resolution already invalidates observed changes.
+        if mime not in _EXPORTS and mime not in _BLOBS:
+            raise DocumentAccessError('document unavailable, denied or changed') from None
+
+        try:
+            self._download_allowed(effective)
             if mime in _EXPORTS:
                 content_mime = _EXPORTS[mime]
                 path, params, limit = 'files/' + identity + '/export', {'mimeType': content_mime}, self._policy.export_limit
-            elif mime not in _BLOBS:
-                raise DocumentAccessError('unsupported source content type')
             else:
                 content_mime = mime
                 path, params, limit = 'files/' + identity, {'alt': 'media', 'supportsAllDrives': 'true'}, self._policy.blob_limit
-            content = self._transport.get(path, params=params, max_bytes=limit)
-            if type(content) is not bytes or len(content) > limit:
-                raise DocumentAccessError('invalid or oversized content response')
+            try:
+                content = self._transport.get(path, params=params, max_bytes=limit)
+                if type(content) is not bytes or len(content) > limit:
+                    raise DocumentAccessError('invalid or oversized content response')
+            except Exception:
+                if identity != source_id_value:
+                    self._invalidate(identity)
+                raise
             self._verify_snapshot(source_id_value, dependencies)
             ref = DocumentRef('google_drive', identity, effective['version'],
                 hashlib.sha256(content).hexdigest(), content_mime,

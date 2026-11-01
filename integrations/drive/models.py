@@ -127,6 +127,43 @@ class AccessDependency:
 
 
 @dataclass(frozen=True)
+class DocumentInspection:
+    requested_source_id: str
+    effective_source_id: str
+    revision: str
+    source_mime: str
+    content_mime: str
+    tenant_id: str
+    company_id: str
+    project_id: str
+    access_policy_id: str
+    dependencies: tuple[AccessDependency, ...]
+
+    def __post_init__(self):
+        source_id(self.requested_source_id)
+        source_id(self.effective_source_id)
+        if type(self.revision) is not str or re.fullmatch(r'[0-9]+', self.revision) is None:
+            raise ContractError('invalid document revision')
+        mime_type(self.source_mime)
+        mime_type(self.content_mime)
+        for name in ('tenant_id', 'company_id', 'project_id', 'access_policy_id'):
+            text(getattr(self, name), name, 128)
+        if type(self.dependencies) not in (list, tuple):
+            raise ContractError('invalid access dependencies')
+        dependencies = tuple(self.dependencies)
+        for dependency in dependencies:
+            if type(dependency) is not AccessDependency:
+                raise ContractError('invalid access dependency')
+            source_id(dependency.source_id)
+            if type(dependency.revision) is not str or re.fullmatch(r'[0-9]+', dependency.revision) is None:
+                raise ContractError('invalid dependency revision')
+            if (type(dependency.metadata_sha256) is not str
+                    or re.fullmatch(r'[0-9a-f]{64}', dependency.metadata_sha256) is None):
+                raise ContractError('invalid dependency hash')
+        object.__setattr__(self, 'dependencies', dependencies)
+
+
+@dataclass(frozen=True)
 class DocumentRead:
     reference: DocumentRef
     content: bytes

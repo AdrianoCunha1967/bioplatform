@@ -7,3 +7,9 @@ O conjunto inicial reúne contratos e testes sintéticos de documentos, integra�
 O preparo verificou os hashes da cópia, executou a suíte sintética e varreu segredos antes da publicação. Mudanças posteriores exigem nova verificação. Credenciais, dados reais de clientes, backups, arquivos de áudio/PDF e estado de runtime não entram no repositório.
 
 Os commits devem ser assinados pela identidade legítima e verificados; GitHub não recebe deploy automático por simples push. As permissões e a conexão do Paperclip exigem confirmação no próprio runtime após os gates de recuperação e política correspondentes.
+
+## Inspeção documental M06
+
+O Master incorporou e teve aceita em revisão offline uma interface `inspect_document` que verifica metadados e dependências sem baixar conteúdo nem conceder acesso. A inspeção atualiza o estado observado da instância e pode invalidar derivados ao detectar alterações ou perda de acesso. A versão posterior também corrige a invalidação indevida ao recusar pastas inalteradas e trata falhas de mídia por atalhos, invalidando o alvo de forma conservadora. Nesta cópia estão os sete arquivos de origem aprovados e os manifestos históricos das duas etapas; esses manifestos não validam esta árvore GitHub, cujos arquivos `README.md` e `AGENTS.md` são próprios. O texto sobre revisão pendente no documento de arquitetura e no primeiro manifesto foi escrito antes do aceite offline posterior.
+
+A suíte de testes usa provedores sintéticos. Identidade dos consumidores, política por projeto, persistência e revogação, integração do broker, comportamento do Drive real e os efeitos M06A continuam pendentes de qualificação. A publicação deste código não ativa serviços nem configura o Paperclip ou o n8n.

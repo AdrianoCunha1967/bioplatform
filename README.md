@@ -4,6 +4,8 @@
 
 O manifesto `manifests/INITIAL-20261101.json` identifica os arquivos do primeiro commit. Os manifestos M03, M06 e M10/M11 preservam os hashes dos seus snapshots históricos. Nenhum deles deve ser interpretado como manifesto de versões posteriores da árvore.
 
+A inspeção pública de metadados M06 e três correções de invalidação foram incorporadas ao Master offline após revisão. As correções evitam invalidar derivados válidos ao recusar uma pasta inalterada e tratam de forma conservadora falhas de leitura de um arquivo acessado por atalho. Os manifestos `manifests/M06-INSPECTION-20261101.json` e `manifests/M06-FOCUSED-FIXES-20261101.json` registram snapshots do Master de origem, não a árvore deste repositório; `README.md` e `AGENTS.md` aqui têm conteúdo próprio. A frase sobre revisão pendente no documento de arquitetura e no primeiro manifesto retrata o momento anterior ao aceite offline posterior. A inspeção não ativa o broker nem comprova acesso dos agentes ao Drive.
+
 Preparação local privada autorizada em 31/10/2026 para a frente BioPlatform_. O snapshot inicial contém instruções, fronteiras, desenho de arquitetura, inventário de migração, contratos e testes offline. O PostgreSQL usado para teste sintético foi mantido em scratch privado e parado; essa prova não instalou serviço produtivo. As integrações reais seguem os gates de revisão, autorização e recuperação do projeto.
 
 O Master M1 foi ativado pelo proprietário; o M00 foi aceito em 31/10/2026 para a execução atual aiops@srv2094389. O snapshot de planejamento continua congelado com seu estado histórico. A ativação é referenciada em docs/planning/MASTER-SOURCE.json, sem reescrever o plano ou copiar seus dados privados.
