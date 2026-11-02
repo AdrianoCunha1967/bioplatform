@@ -21,9 +21,28 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run offline tests
+      - name: Install pinned offline test dependencies
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
         run: |
           python3 -I -B - <<'PY'
+          import platform
+          import sys
+
+          target = platform.freedesktop_os_release()
+          if (sys.implementation.name != 'cpython'
+                  or sys.version_info[:2] != (3, 12)
+                  or platform.machine() != 'x86_64'
+                  or target.get('ID') != 'ubuntu'
+                  or target.get('VERSION_ID') != '24.04'):
+              raise SystemExit('Test lock requires CPython 3.12 on Ubuntu 24.04 x86_64')
+          PY
+          python3 -I -B -m venv "$RUNNER_TEMP/offline-venv"
+          "$RUNNER_TEMP/offline-venv/bin/python" -I -B -m pip --isolated install --no-cache-dir --only-binary=:all: --require-hashes --index-url https://pypi.org/simple -r tests/document_access/requirements-broker.lock
+
+      - name: Run offline tests
+        run: |
+          "$RUNNER_TEMP/offline-venv/bin/python" -I -B - <<'PY'
           import os
           import pathlib
           import socket
@@ -47,6 +66,7 @@ jobs:
               'tests.common.test_protocol',
               'tests.communications.test_communications',
               'tests.document_access.test_alias_invalidation_candidate',
+              'tests.document_access.test_broker_capture_adapter',
               'tests.document_access.test_documents',
               'tests.document_access.test_inspection_candidate',
               'tests.document_access.test_nested_scope_candidate',

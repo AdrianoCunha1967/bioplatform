@@ -1,0 +1,17 @@
+# Test-only lock for CPython 3.12 on Ubuntu 24.04 x86_64 (glibc).
+# Reuse the reviewed RAB Google-auth/Requests pins and their dependencies.
+-r ../../experiments/rab/requirements.lock
+
+# Match the existing M06A test runtime; binary bundles libpq.
+# Wheel hashes verified against official PyPI version JSON on 2026-11-02.
+# https://pypi.org/pypi/psycopg/3.3.6/json
+psycopg[binary]==3.3.6 \
+    --hash=sha256:a1db9f7148b06a28606767efaca51fa6f9398c5c0a3810519be69d7000bdb631
+# https://pypi.org/pypi/psycopg-binary/3.3.6/json
+# cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64
+psycopg-binary==3.3.6 \
+    --hash=sha256:1679a1cb93fbe5a6d1fd58d82cbddcc6fcb8c61446ba7cae6eb2a7b19bc585de
+# Required by psycopg on Python < 3.13; existing M06A runtime version.
+# https://pypi.org/pypi/typing-extensions/4.16.0/json
+typing-extensions==4.16.0 \
+    --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
