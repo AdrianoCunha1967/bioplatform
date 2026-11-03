@@ -25,7 +25,7 @@ Legenda: **[V]** verificado por consulta direta em 03/11/2026; **[I]** informado
 
 | Item | Papel | Estado | Observação |
 |---|---|---|---|
-| Drive `BIOLAW_MasterSetup2` | Registros de sessão (`Sessoes/`), ADRs e baseline de arquitetura | Lido em 03/11 [V]. Proprietário é conta pessoal do dono [I] | Risco de continuidade. O `00-LEIA-PRIMEIRO` apontava o repositório legado [V] |
+| Drive `BIOLAW_MasterSetup2` | Registros de sessão (`Sessoes/`), ADRs e baseline de arquitetura | Lido em 03/11 [V]. O proprietário da pasta `Sessoes` é uma conta Gmail pessoal, fora do domínio corporativo [V] | Risco de continuidade. O `00-LEIA-PRIMEIRO` apontava o repositório legado [V] |
 | Shared Drives corporativos de 24/10 | 3 drives e 22 ativos sincronizados, segundo o registro do Gemini [I] | O `CLAUDE.md` citado nesse registro não foi encontrado pela identidade do conector [V] | Inacessível à sessão ou inexistente. Cópias de prompts de 24/10 podem estar obsoletas [H] |
 | Acervo `Servidor Biolaw` | Fonte original | Somente leitura [I] | Nunca sobrescrever |
 | Paperclip | Execução de agentes, tarefas, aprovações | Aplicação gerenciada fora da VPS [I]; DNS usa alias de CDN [V] | Ver `STATE-VERIFIED-20261103.md` |
