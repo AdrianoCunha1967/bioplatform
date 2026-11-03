@@ -20,6 +20,7 @@ Critério de conclusão da frente de harmonização: (1) esta PR integrada; (2) 
 | D8 | Acesso de escrita da sessão ao legado (Meta #4, PRs #5 e #6) e ao Linear (qualificar escrita, sincronizar M01–M17) | Autorizar com escopo limitado a comentário e status, sem apagar nada | Ampliação de acesso |
 | D9 | Limpeza das 11 branches remotas já integradas e das branches automáticas de sessão | Autorizar por último | Destrutivo. As integradas continuam alcançáveis pelo histórico da `main` |
 | D10 | Grafia `Gavião` (Paperclip) contra `Gavillon` (projeto) | Confirmar se é a mesma entidade | Renomear no Paperclip exige o escopo `configure` |
+| D11 | Assinador legítimo para PRs feitas por sessões Claude (gate 2) | [H] Aceitar a identidade `claude` só para PRs de documentação; código exige o assinador do dono ou do integrador | O commit desta PR foi verificado pelo GitHub como `claude`, e não como `gscunha-22`. O ruleset aceita, mas o gate 2 fala em "identidade correta" |
 
 ## 2. Roadmap
 

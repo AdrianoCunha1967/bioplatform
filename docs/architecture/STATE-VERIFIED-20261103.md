@@ -39,7 +39,7 @@ N1 recurso identificado · N2 configuração registrada · N3 autenticação vá
 
 | Integração | N1 | N2 | N3 | N4 | N5 | N6 | N7 |
 |---|---|---|---|---|---|---|---|
-| GitHub `bioplatform` (CLI da sessão) | sim | sim | sim | parcial | sim | sim | parcial |
+| GitHub `bioplatform` (CLI da sessão) | sim | sim | sim | parcial | sim | sim | sim (só em branch própria) |
 | Paperclip (conector `Bio_Platform`) | sim | sim | sim | sim | sim | sim | não testado |
 | Drive (conector, conta do dono) | sim | parcial | sim | parcial | sim | parcial | parcial |
 | Linear | sim | parcial | sim | sim | sim | sim | não testado |
@@ -51,7 +51,7 @@ N1 recurso identificado · N2 configuração registrada · N3 autenticação vá
 
 Notas por linha:
 
-- **GitHub:** N4 parcial porque o acesso de push foi confirmado pela verificação da sessão, mas a identidade de assinatura só se prova depois do primeiro commit (o ruleset exige assinatura). N7 parcial: a escrita é demonstrada pela própria PR que contém este documento.
+- **GitHub:** o push da branch desta PR funcionou e o primeiro commit foi assinado e verificado pelo GitHub como o usuário `claude` (identidade da sessão Claude), e não como `gscunha-22`. Isso satisfaz o ruleset, que pede assinatura válida. O gate 2 de `RELEASE-GATES.md` fala em "identidade correta", e decidir se `claude` serve como assinador é do dono (D11). N4 fica parcial porque o escopo exato do token da sessão não foi listado. Nenhum push à `main` foi feito.
 - **Paperclip:** pessoa `Bio_Platform`, empresa Biolaw Consultoria Ambiental (prefixo BIO, ativa), escopos `read`, `write`, `configure` e `offline_access`. Nenhuma tarefa ou agente foi criado ou alterado, para não consumir orçamento.
 - **Drive:** lê `Sessoes/` e o acervo, mas não encontrou o arquivo do Shared Drive citado no registro de 24/10. Exclusão e lixeira seguem bloqueadas por política. N7 é exercido ao criar o registro de sessão desta entrega (recibo no corpo da PR).
 - **Linear:** identidade, times, projeto e issues lidos; plano M01–M17 sem atualização desde 01/11. N7 não testado.
