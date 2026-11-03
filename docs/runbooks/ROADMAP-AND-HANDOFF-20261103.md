@@ -16,7 +16,7 @@ Critério de conclusão da frente de harmonização: (1) esta PR integrada; (2) 
 | D4 | Passo B da decisão de backup: criar snapshot da VPS | Autorizar depois de conferir o custo no painel da Hostinger | Pode gerar custo. Snapshot não prova restauração |
 | D5 | Papel do n8n: manter, adiar ou descartar | [H] Adiar até a recuperação do Paperclip ser provada | Sem workflow ativo e sem conector |
 | D6 | Custódia do Drive: mover `BIOLAW_MasterSetup2` para conta corporativa | Decidir depois de D2 | Hoje o proprietário é conta pessoal. Mudar propriedade exige autorização |
-| D7 | Política de dados por provedor de IA | Aprovar uma tabela provedor × classe de dados antes de enviar conteúdo sensível | Três famílias de modelos em uso e nenhuma política escrita (DV-14) |
+| D7 | Política de dados por provedor de IA e por app de terceiros com acesso ao repositório (inclui o SonarCloud) | Aprovar uma tabela provedor × classe de dados antes de enviar conteúdo sensível e conferir o escopo da instalação do SonarCloud | Três famílias de modelos e um app de terceiros em uso, sem política escrita (DV-14) |
 | D8 | Acesso de escrita da sessão ao legado (Meta #4, PRs #5 e #6) e ao Linear (qualificar escrita, sincronizar M01–M17) | Autorizar com escopo limitado a comentário e status, sem apagar nada | Ampliação de acesso |
 | D9 | Limpeza das 11 branches remotas já integradas e das branches automáticas de sessão | Autorizar por último | Destrutivo. As integradas continuam alcançáveis pelo histórico da `main` |
 | D10 | Grafia `Gavião` (Paperclip) contra `Gavillon` (projeto) | Confirmar se é a mesma entidade | Renomear no Paperclip exige o escopo `configure` |
@@ -41,7 +41,7 @@ Critério de conclusão da frente de harmonização: (1) esta PR integrada; (2) 
 | 6 | Endurecer a `main` (D3) | Guilherme autoriza; Gavillon aplica | PR e CI obrigatórios; commit direto rejeitado em teste | Desfazer a regra no GitHub |
 | 7 | Atualizar `README.md`, `REPOSITORY-BOUNDARIES.md`, `STATUS.json` e `MANIFEST.json` depois da PR #12 (DV-02), com um escritor por arquivo | Gavillon (integrador); Claude prepara o diff | Documentos sem afirmação vencida; manifestos regenerados e conferidos | Reverter o commit |
 | 8 | Qualificar escrita no Linear e sincronizar M01–M17 com o estado verificado (DV-12) | Claude, depois de D8 | Uma atualização por marco com link para a PR; N7 registrado | Apagar a atualização |
-| 9 | Escrever a política de dados por provedor (D7) | Claude redige; Guilherme decide | Tabela aprovada em `docs/` e referenciada por `AGENTS.md` | Reverter o commit |
+| 9 | Escrever a política de dados por provedor e por app de terceiros (D7) | Claude redige; Guilherme decide | Tabela aprovada em `docs/` e referenciada por `AGENTS.md` | Reverter o commit |
 | 10 | Inventariar `drive-vps` (DV-07): origem, imagem por digest, identidade, ACL e dados tratados | Gavillon (acesso à VPS) | Entrada em `deploy/inventory` e nota de arquitetura; vínculo com o M06 esclarecido | Reverter o commit |
 | 11 | Proteger o trabalho que existe só na VPS (DV-09): pacote sanitizado por whitelist, com manifesto de hashes | Gavillon, com revisão independente | Manifesto conferido; nenhum segredo; originais preservados | Descartar o pacote |
 

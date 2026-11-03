@@ -22,6 +22,7 @@ Legenda: **[V]** verificado por consulta direta; **[I]** informado pelo dono ou 
 | HEAD de `main` | `ed92684`, merge da PR #11, assinatura válida | [V] |
 | Ruleset ativo | `main-signed-history`: assinatura obrigatória, sem force-push, sem exclusão, sem bypass; sem regra de PR, aprovação ou checks | [V] |
 | Proteção clássica de branch | Ausente (404); a proteção vem do ruleset | [V] |
+| Checks nas PRs | Dois jobs do GitHub Actions e `SonarCloud Code Analysis`, um app de terceiros (`sonarqubecloud`) que não aparece em nenhum arquivo do repositório | [V] |
 | PRs abertas | #12 (rascunho), `c1/m06-broker-adapter-20261101`: altera o workflow de CI e adiciona o adaptador de captura do broker M06 com 7 documentos | [V] |
 | Branches remotas | 12 além da `main`; 11 sem commit fora da `main` (já integradas); só a da PR #12 tem 1 commit à frente | [V] |
 | Revisão independente da PR #12 | "Apto com ressalvas", entregue ao dono na sessão de 03/11; a lacuna de CI abaixo foi conferida diretamente | [V] |
@@ -93,7 +94,7 @@ Notas por linha:
 | DV-11 | Ruleset sem exigência de PR, aprovação ou checks | [V] API de rulesets |
 | DV-12 | Plano M01–M17 do Linear sem atualização desde 01/11 | [V] leitura do projeto e das issues |
 | DV-13 | 3 aprovações de orçamento pendentes e BIO-68 bloqueada, com handoff sem ACK | [V] Paperclip |
-| DV-14 | Sem política de dados por provedor de IA nos repositórios lidos, com três famílias de modelos em uso (OpenAI via `codex_local`, Google via `gemini_local`, Anthropic) | [V] adaptadores; [H] ausência, por busca textual em `bioplatform` |
+| DV-14 | Sem política de dados por provedor de IA nem por app de terceiros nos repositórios lidos. Há três famílias de modelos em uso (OpenAI via `codex_local`, Google via `gemini_local`, Anthropic) e o SonarCloud analisa as PRs sem constar na documentação | [V] adaptadores e checks; [H] ausência de política, por busca textual em `bioplatform` |
 | DV-15 | Método de construção triplicado: builders FastAPI do legado, skills do plugin `biolaw-ambiental` e skills do Paperclip | [V] inventário das três fontes |
 | DV-16 | Grafia `Gavião` (Paperclip) contra `Gavillon` (projeto) | [H] |
 
