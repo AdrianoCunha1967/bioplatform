@@ -41,7 +41,7 @@ N1 recurso identificado · N2 configuração registrada · N3 autenticação vá
 |---|---|---|---|---|---|---|---|
 | GitHub `bioplatform` (CLI da sessão) | sim | sim | sim | parcial | sim | sim | sim (só em branch própria) |
 | Paperclip (conector `Bio_Platform`) | sim | sim | sim | sim | sim | sim | não testado |
-| Drive (conector da sessão) | sim | parcial | sim | parcial | sim | parcial | parcial |
+| Drive (conector da sessão) | sim | parcial | sim | parcial | sim | parcial | sim (criação em `Sessoes`) |
 | Linear | sim | parcial | sim | sim | sim | sim | não testado |
 | Microsoft 365 / Outlook | sim | parcial | sim | parcial | sim | não testado | não testado |
 | Hostinger (conector de API) | sim | sim [I] | sim | parcial | sim | sim | não testado |
@@ -53,7 +53,7 @@ Notas por linha:
 
 - **GitHub:** o push da branch desta PR funcionou e o primeiro commit foi assinado e verificado pelo GitHub como o usuário `claude` (identidade da sessão Claude), e não como `gscunha-22`. Isso satisfaz o ruleset, que pede assinatura válida. O gate 2 de `RELEASE-GATES.md` fala em "identidade correta", e decidir se `claude` serve como assinador é do dono (D11). N4 fica parcial porque o escopo exato do token da sessão não foi listado. Nenhum push à `main` foi feito.
 - **Paperclip:** pessoa `Bio_Platform`, empresa Biolaw Consultoria Ambiental (prefixo BIO, ativa), escopos `read`, `write`, `configure` e `offline_access`. Nenhuma tarefa ou agente foi criado ou alterado, para não consumir orçamento.
-- **Drive:** lê `Sessoes/` e o acervo e tem permissão para criar arquivos nela, mas não encontrou o arquivo do Shared Drive citado no registro de 24/10. O proprietário da pasta `Sessoes` é uma conta Gmail pessoal, e a identidade do conector não foi listada. Exclusão e lixeira seguem bloqueadas por política. N7 é exercido ao criar o registro de sessão desta entrega (recibo no corpo da PR).
+- **Drive:** lê `Sessoes/` e o acervo e tem permissão para criar arquivos nela, mas não encontrou o arquivo do Shared Drive citado no registro de 24/10. O proprietário da pasta `Sessoes` é uma conta Gmail pessoal, e o arquivo criado pelo conector saiu em nome da mesma conta, o que indica que o conector autentica como ela [V]. Exclusão e lixeira seguem bloqueadas por política. N7: o registro de sessão desta entrega foi criado em `Sessoes` (recibo no corpo da PR); edição e exclusão não foram testadas.
 - **Linear:** identidade, times, projeto e issues lidos; plano M01–M17 sem atualização desde 01/11. N7 não testado.
 - **Microsoft 365:** identidade da conta do dono confirmada. Escopos concedidos: leitura de e-mail, calendário, arquivos, sites, Teams (chats e canais) e reuniões. Nenhum escopo de envio ou escrita. Nenhuma busca de e-mail ou calendário foi executada.
 - **Hostinger:** lidos VPS, backups, Docker, DNS e hospedagem. Nenhuma operação de escrita foi chamada, de propósito.
