@@ -62,8 +62,16 @@ jobs:
 
           root = os.getcwd()
           sys.path.insert(0, root)
+          from scripts.ci_cohort import read_cohort, require_cohort
+
+          expected_ids = read_cohort(pathlib.Path(root, 'tests/offline-cohort.json'))
+          if len(expected_ids) < 319:
+              raise SystemExit('Reviewed cohort baseline was reduced')
           required_modules = {
               'tests.common.test_protocol',
+              'tests.common.test_admission_candidate',
+              'tests.common.test_source_fencing_artifact',
+              'tests.common.test_ci_cohort',
               'tests.communications.test_communications',
               'tests.document_access.test_alias_invalidation_candidate',
               'tests.document_access.test_broker_capture_adapter',
@@ -71,6 +79,7 @@ jobs:
               'tests.document_access.test_inspection_candidate',
               'tests.document_access.test_nested_scope_candidate',
               'tests.document_access.test_read_invalidation_candidate',
+              'tests.document_access.test_stream_capture',
               'tests.linear_bridge.test_bridge',
           }
           test_files = pathlib.Path(root, 'tests').rglob('test*.py')
@@ -90,11 +99,15 @@ jobs:
                   else:
                       yield item
 
-          discovered = {case.__class__.__module__ for case in cases(suite)}
-          if not file_modules <= discovered or suite.countTestCases() < 226:
+          discovered_cases = list(cases(suite))
+          discovered = {case.__class__.__module__ for case in discovered_cases}
+          discovered_count = require_cohort(
+              [case.id() for case in discovered_cases], expected_ids
+          )
+          if not file_modules <= discovered or suite.countTestCases() != discovered_count:
               raise SystemExit('Test discovery is incomplete')
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if (result.testsRun < 226 or result.skipped or result.expectedFailures
+          if (result.testsRun != discovered_count or result.skipped or result.expectedFailures
                   or not result.wasSuccessful()):
               raise SystemExit(1)
           PY
