@@ -1,0 +1,71 @@
+{
+  "schema": "bioplatform.broker-m06-candidate-manifest.v1",
+  "recorded_at_utc": "2026-11-02T21:49:36.492751+00:00",
+  "candidate": "broker-m06-adapter",
+  "worktree": "/home/aiops/workspace/bioplatform-c1-m06-broker-adapter-20261101",
+  "branch": "c1/m06-broker-adapter-20261101",
+  "base_commit": "ed926844eadd4d5938783f0a37bd4eda0db39f3b",
+  "issue_id": "M3-03-BROKER",
+  "files": {
+    "integrations/drive/broker_capture.py": "d418a74c11466b653af1b0aa55913c23b1b80e3be54e9efde3d1edb4cdb59d48",
+    "tests/document_access/test_broker_capture_adapter.py": "c881a3ef0f0835ffb875168f3b0fb61acc04394df45c36a7d3501c0118b6f183",
+    "docs/architecture/M06-BROKER-CAPTURE-ADAPTER.md": "00b9095b945c6712c1401232e26ce05438c9bb8a4d2445c2140d63273454f2dd",
+    "docs/architecture/M06-BROKER-CAPTURE-STATIC-REVIEW-20261102.md": "b217579aaf95877da78b48b96bd93f6ac501505c5ca7976583fbe15dd3d3f788",
+    "docs/architecture/C1-14-IDENTIFIER-COLLISION-20261102.md": "b6c48abd73a4635b828604a2fd0e8674c9901ea29341151b19ad83abbecda34e",
+    "docs/architecture/COORDINATOR-REQUEST-BROKER-M06-20261102.md": "22014fd2a4b29712bc74f6372f32974ddbf9466f297eac6af531986cd750665d",
+    "docs/architecture/M06-INDEPENDENT-REVIEW-CHECKLIST-20261102.md": "31cd5fa2d994bdb0228066c37f4b01104c864af6d418c524df590bcd7765a511",
+    "docs/architecture/M06-REVIEW-FIXES-20261102.md": "b9c012a81badf9a102de55d374e52427147a22afb67f6aa867435a86b895cb90",
+    ".github/workflows/offline-contracts.yml": "7ccdcf8ea3df745110f6c2cc389949750d042ad4c3738c5154f0fa3aacf74357",
+    "tests/document_access/requirements-broker.lock": "84f55cd485d16313705f5ba135231260c93e7dee3faf483434fee26cbfee590c"
+  },
+  "checks": {
+    "python_compile": "not separately rerun after corrections; current module imported and exercised by the qualified R2 suite",
+    "git_diff_check": "passed",
+    "prepared_test_methods": 41,
+    "suite_executed": true,
+    "suite_blocker": null,
+    "post_review_syntax": "AST parse passed; candidate code not imported/executed",
+    "git_diff_check_scope": "tracked files only; untracked files checked directly",
+    "suite_passed": true,
+    "qualified_suite_methods": 41,
+    "qualified_suite_failures": 0,
+    "qualified_suite_errors": 0,
+    "qualified_suite_evidence": "/home/aiops/workspace/bioplatform-m3-execucao-20261102/evidence/M06-R2-SUITE-20261102.json",
+    "qualified_suite_skipped": 0,
+    "unexpected_common_socket_attempts": 0,
+    "blocked_dependency_ipv6_probe": 1,
+    "lock_released": true,
+    "full_ci_step_local_execution": "passed in clean user-only venv using exact reviewed workflow setup/test blocks",
+    "full_offline_suite_methods": 310,
+    "full_offline_suite_evidence": "/home/aiops/workspace/bioplatform-m3-execucao-20261102/evidence/CI-EXECUTABLE-QUALIFICATION-20261102.json",
+    "github_actions_execution": "not yet run",
+    "ci_dependency_driver_impl": "binary",
+    "ci_independent_review": "/home/aiops/workspace/bioplatform-m3-execucao-20261102/evidence/INDEPENDENT-CI-REVIEW-20261102.md"
+  },
+  "coordination": {
+    "coordinator_acceptance": "M3 current coordinator accepts offline package plus CI preparation for signed private draft PR only; main/runtime/production not adopted",
+    "independent_review": "R1 production corrections and R2 test/runner corrections statically favorable; R2 executable suite passed; integration acceptance pending",
+    "shared_ledger_modified": false,
+    "planning_peer_ack": "/home/aiops/workspace/bioplatform-m3-execucao-20261102/evidence/COORDINATION-REQUEST.json",
+    "correction_review": {
+      "path": "/home/aiops/workspace/bioplatform-m3-execucao-20261102/evidence/INDEPENDENT-M06-REVIEW-R1.md",
+      "sha256": "f1b03286a060c93ddd9274288bda9328397d2c54f5889ac8a81f60d7991f03f7"
+    },
+    "correction_review_r2": {
+      "path": "/home/aiops/workspace/bioplatform-m3-execucao-20261102/evidence/INDEPENDENT-M06-REVIEW-R2.md",
+      "sha256": "c3088f131bfe6fcd158560208cc8ed5c51ea14755219349ca09e0a335e625e3b"
+    },
+    "post_suite_changes": "documentation/manifest only; production and test hashes match the successful R2 receipt",
+    "current_coordinator_thread": "01a19491-ed55-79d2-80b8-84b9845af8fc",
+    "branch_publication_decision": "/home/aiops/workspace/bioplatform-m3-execucao-20261102/evidence/M3-INTEGRATION-DECISION.json",
+    "publication_state_at_manifest_capture": "approved for legitimate signed private draft PR; see Git/PR for current state",
+    "runtime_deploy": false
+  },
+  "runtime_gates": [
+    "qualified native authorization provider and source/hash/identity/region binding",
+    "qualified regional provider attesting the exact transport allowed-locations state",
+    "private durable sink and same-attempt readback qualification",
+    "consumer runtime wiring and qualification"
+  ],
+  "review_response": "docs/architecture/M06-REVIEW-FIXES-20261102.md"
+}
