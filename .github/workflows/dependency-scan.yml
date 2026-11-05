@@ -1,0 +1,138 @@
+name: Dependency scan
+
+# Rascunho IA (T-82). Varredura de dependencias com OSV-Scanner v2.7.0, binario oficial (osv-scanner_linux_amd64)
+# conferido por SHA-256 fixado aqui (valor de osv-scanner_SHA256SUMS da release v2.7.0, conferido tambem por
+# download independente em 04/11/2026). Gratuito; nao usa acao de terceiro.
+# O que varre: recursivo (scan source -r .) + os lockfiles de nome nao padrao passados de forma explicita com o
+# parser indicado (-L requirements.txt:<caminho>). Motivo: a varredura recursiva NAO reconhece
+# "*.lock" fora dos nomes conhecidos (poetry.lock, uv.lock etc.); no teste local ela terminou com
+# "No package sources found" (codigo 128) sem varrer os dois lockfiles do repo.
+# Guarda: se aparecer no repo um "*.lock" de nome nao padrao que nao esteja em lockfiles=(...), o job falha
+# (fail-closed), para nunca ficar verde sem ter varrido um lockfile novo. A lista vem de
+# "git -c core.quotePath=false ls-files -z" gravada em arquivo (erro do git derruba o step; caminho com acento
+# sai literal). Tambem falha um "*.lock" versionado mas coberto pelo .gitignore e fora de lockfiles=(...),
+# porque o scanner (sem --no-ignore) nao varre arquivos ignorados. Nomes padrao: os "*.lock" da tabela
+# "supported lockfiles" da v2.7.0.
+# Configuracao: --config .github/osv-scanner.toml (arquivo central versionado). Com --config, o scanner ignora
+# qualquer osv-scanner.toml de outros diretorios; excecao (IgnoredVulns/PackageOverrides) so entra por ele.
+# Codigos de saida (https://google.github.io/osv-scanner/output/): 0 = pacotes varridos, sem achados;
+# 1 = achados (vulnerabilidades); 127 = erro geral; 128 = nenhum pacote encontrado; 1-126 reservado a resultados
+# e 129-255 a erros que nao sao de resultado. Aqui SO o 0 passa: vulnerabilidade conhecida, erro da ferramenta
+# e "nenhum pacote encontrado" derrubam o job. Licencas: checagem desligada (nao se passa --licenses);
+# nao se usa --allow-no-lockfiles.
+# Fluxo de dados: o scanner consulta api.osv.dev (Google) e, para resolver manifestos, deps.dev, enviando nome e
+# versao dos pacotes (nao envia codigo nem dados de cliente). Alternativa offline (nao implementada aqui):
+# --offline-vulnerabilities com --download-offline-databases (banco local).
+# Ainda NAO e verificacao obrigatoria do ruleset main-pr-ci; torne obrigatoria depois de uma rodada verde na main.
+# Manutencao: ao adicionar lockfile ou subir a versao do scanner, atualize lockfiles=(...) / OSV_VERSION / OSV_SHA256.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  osv-scanner:
+    name: Dependency scan (OSV-Scanner)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OSV_VERSION: v2.7.0
+      OSV_SHA256: 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install OSV-Scanner (pinned, hash-verified)
+        run: |
+          set -euo pipefail
+          bin="osv-scanner_linux_amd64"
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/$bin" \
+            "https://github.com/google/osv-scanner/releases/download/${OSV_VERSION}/${bin}"
+          echo "${OSV_SHA256}  $RUNNER_TEMP/$bin" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/$bin"
+          "$RUNNER_TEMP/$bin" --version
+
+      - name: Scan dependencies (recursive + explicit lockfiles)
+        run: |
+          set -euo pipefail
+          lockfiles=(
+            tests/document_access/requirements-broker.lock
+            experiments/rab/requirements.lock
+          )
+
+          # Guarda: todo "*.lock" versionado de nome nao padrao precisa estar em lockfiles=(...).
+          # Comando simples (sem process substitution): se o git falhar, o set -e derruba o step.
+          git -c core.quotePath=false ls-files -z -- '*.lock' > "$RUNNER_TEMP/locks.z"
+          unlisted=0
+          while IFS= read -r -d '' f; do
+            listed=0
+            for l in "${lockfiles[@]}"; do
+              if [ "$l" = "$f" ]; then listed=1; fi
+            done
+            if [ "$listed" -eq 1 ]; then
+              continue
+            fi
+            # Versionado mas coberto pelo .gitignore: o scanner pula; so passa se estiver em lockfiles=(...).
+            ign=0
+            git check-ignore --no-index -q -- "$f" || ign=$?
+            case "$ign" in
+              0)
+                echo "::error::Lockfile versionado mas coberto pelo .gitignore (o scanner nao o varre); inclua em lockfiles=(...) ou tire do .gitignore: $f"
+                unlisted=1
+                continue
+                ;;
+              1) ;;
+              *)
+                echo "::error::git check-ignore falhou (codigo $ign) em: $f"
+                exit 1
+                ;;
+            esac
+            case "${f##*/}" in
+              Pipfile.lock|poetry.lock|uv.lock|pdm.lock|Cargo.lock|Gemfile.lock|composer.lock|yarn.lock|bun.lock|pubspec.lock|mix.lock|conan.lock|renv.lock|stack.yaml.lock) continue ;;
+            esac
+            echo "::error::Lockfile de nome nao reconhecido pelo OSV-Scanner v2.7.0 e fora de lockfiles=(...) (que usa o parser requirements.txt): $f"
+            unlisted=1
+          done < "$RUNNER_TEMP/locks.z"
+          if [ "$unlisted" -ne 0 ]; then
+            exit 1
+          fi
+
+          args=()
+          for l in "${lockfiles[@]}"; do
+            args+=(-L "requirements.txt:${l}")
+          done
+
+          set +e
+          "$RUNNER_TEMP/osv-scanner_linux_amd64" scan source --config .github/osv-scanner.toml -r "${args[@]}" .
+          rc=$?
+          set -e
+
+          case "$rc" in
+            0)
+              echo "OSV-Scanner: pacotes varridos, sem vulnerabilidades conhecidas."
+              ;;
+            1)
+              echo "::error::OSV-Scanner encontrou vulnerabilidades conhecidas (codigo 1)."
+              exit 1
+              ;;
+            127)
+              echo "::error::OSV-Scanner terminou com erro geral (codigo 127)."
+              exit 1
+              ;;
+            128)
+              echo "::error::OSV-Scanner nao encontrou nenhum pacote (codigo 128); varredura vazia nao vale como verde."
+              exit 1
+              ;;
+            *)
+              echo "::error::OSV-Scanner terminou com codigo inesperado: $rc"
+              exit 1
+              ;;
+          esac

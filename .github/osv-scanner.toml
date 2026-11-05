@@ -1,0 +1,16 @@
+# Rascunho IA (T-82). Configuracao central do OSV-Scanner, passada com --config em
+# .github/workflows/dependency-scan.yml. Com --config, o scanner aplica ESTE arquivo a todos os arquivos
+# varridos e ignora qualquer osv-scanner.toml colocado em outros diretorios (docs/configuration.md, v2.7.0).
+# Assim, uma excecao so entra por aqui, num arquivo versionado e revisado na PR.
+#
+# Politica atual: nenhuma excecao. Este arquivo so tem comentarios, portanto nada e ignorado.
+# Se uma excecao for indispensavel, ela exige aprovacao humana registrada na PR e cada entrada deve trazer
+# validade curta e motivo verificavel. Exemplo sintetico (comentado, nao ativo):
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = AAAA-MM-DD
+# reason = "motivo verificavel e link da decisao registrada"
+#
+# [[PackageOverrides]] (ignore = true, vulnerability.ignore = true) segue a mesma regra e exige
+# effectiveUntil e reason.
