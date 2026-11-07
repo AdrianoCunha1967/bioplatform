@@ -1,0 +1,145 @@
+{
+  "schema": "bioplatform.agent-context.v1",
+  "last_updated_utc": "2026-11-07T23:27:00Z",
+  "active_agent": "Antigravity",
+  "active_mandate": "Condutor Principal de Engenharia e Arquitetura do Data Lakehouse e IaC da VPS Hostinger",
+  "vps": {
+    "host": "srv2094389.hstgr.cloud",
+    "ip": "179.197.81.131",
+    "primary_user": "biodev",
+    "ports": {
+      "pgvector": 54330,
+      "aiops_dockerd_protected": 54329,
+      "mcp_sse": 8088,
+      "n8n_local": 5678
+    },
+    "database": "bioplatform_semantic",
+    "roles": {
+      "reader_eolica": "ro_cliente_eolica_rs",
+      "reader_pch": "ro_cliente_pch_rs",
+      "auditor": "ro_interno_auditoria",
+      "n8n_integrator": "ro_n8n_integrator"
+    }
+  },
+  "paperclip": {
+    "status": "mcp_sse_connected",
+    "mcp_endpoint": "http://127.0.0.1:8088/mcp",
+    "fallback_stdio": "python3 config/mcp-toolbox/lakehouse_mcp_server.py --transport stdio",
+    "tools_manifest": "config/paperclip/paperclip-tools-manifest.json",
+    "adapter_module": "integrations/paperclip/mcp_adapter.py",
+    "contract": "contracts/paperclip/PAPERCLIP-MCP-INTEGRATION-CONTRACT.md",
+    "supported_agents": [
+      "BioZero",
+      "Bio_Setup",
+      "Codex",
+      "Claude Code",
+      "Gavillon"
+    ],
+    "tools": [
+      "consultar_catalogo",
+      "consultar_conformidade",
+      "consultar_metricas_dedup",
+      "buscar_trechos_semanticos"
+    ]
+  },
+  "n8n": {
+    "operational_mode": "hybrid_cloud_and_vps",
+    "primary_cloud_host": "gavi22.app.n8n.cloud",
+    "dns_alias": "n8n (Hostinger CDN / Paperclip alias)",
+    "local_vps_endpoint": "http://127.0.0.1:5678",
+    "active_workflows_count": 32,
+    "key_workflows": {
+      "email_command_center": {
+        "id": "3rinE72XzoqIjEvz",
+        "name": "GROKBOT - Email Command Center",
+        "active": true
+      },
+      "gemini_agent_cli_gateway": {
+        "id": "aL37J7eYs7Prhw0T",
+        "name": "GROKBOT - Gemini Agent & CLI Gateway",
+        "active": true,
+        "webhook_route": "/webhook/grokbot-gemini-agent"
+      },
+      "daily_backup": {
+        "id": "Sf4QVEs5Ye74Qu4t",
+        "name": "GROKBOT - Backup diário dos workflows",
+        "active": true,
+        "backup_destination_drive_id": "1_H3B_pINSGxi5wNlzbISOJyR9fJNaFs2"
+      },
+      "modular_echo": {
+        "id": "Mx5KBcdiv76rv3f7",
+        "name": "GAVIAO V2 Modular Echo r1",
+        "active": false,
+        "webhook_route": "/webhook/gaviao-v2-synthetic-echo-r1"
+      }
+    },
+    "lakehouse_integration": {
+      "contract": "contracts/n8n/N8N-INTEGRATION-CONTRACT.md",
+      "bridge_module": "integrations/n8n/bridge.py",
+      "webhook_endpoint": "/webhook/bioplatform-events",
+      "signature_header": "X-BioPlatform-Signature",
+      "event_id_header": "X-BioPlatform-Event-ID",
+      "mcp_server_sse": "http://127.0.0.1:8088/mcp",
+      "gcp_service_account": "n8n-worker@biolaw-automation-prd.iam.gserviceaccount.com"
+    }
+  },
+  "gcp": {
+    "project_id": "biolaw-automation-prd",
+    "project_number": "394131459212",
+    "region": "southamerica-east1",
+    "bucket": "gs://biolaw-acervo-lake-prd",
+    "prefix": "by-sha256/",
+    "dataset": "biolaw_lakehouse",
+    "tables": [
+      "catalogo_ingestao_pilot",
+      "acervo_embeddings",
+      "condicionantes",
+      "empreendimentos"
+    ],
+    "views": [
+      "vw_auditoria_conformidade_condicionantes",
+      "vw_catalogo_deduplicacao_metricas",
+      "vw_curadoria_embeddings"
+    ]
+  },
+  "google_drive": {
+    "canonical_drive_root": {
+      "folder_id": "11JPJYLcwp8ZD90WZskg0QjaWHR1rBEAy",
+      "folder_name": "Acervo_Golden_Sets_Canonico"
+    },
+    "parent_setup_id": "1tdPPokRJuV8aL3poe1047Y4D8kvceka3",
+    "golden_sets": {
+      "GS-01": {
+        "codigo": "EOL-RS-002",
+        "name": "Gran Sul - Statkraft",
+        "sector": "eolico",
+        "shortcut_id": "1AgVAQb197h0xFjzla5bt_CzwlYlTJP4Y",
+        "target_id": "1XRx3Zpw3ccmsJ36Q3xPNCcngnJqcsN24",
+        "files_count": 1343
+      },
+      "GS-02": {
+        "codigo": "EOL-RS-003",
+        "name": "Pampeiro",
+        "sector": "eolico",
+        "shortcut_id": "1hJi64_V1S2YCJh2v9I0sk5kYOnnY3JD4",
+        "target_id": "1C_nciYeWayph1S8h8CMxWd47KtuhU9S0",
+        "files_count": 912
+      },
+      "GS-03": {
+        "codigo": "PCH-RS-001",
+        "name": "PCH Rincão",
+        "sector": "PCH",
+        "shortcut_id": "1QCHRy9ZP5iRkzSo6-0tPgm96Sawxr7tu",
+        "target_id": "15t8sPP64UhWs4aPTi9UHJ4h1Ea8Tztap",
+        "files_count": 662
+      }
+    }
+  },
+  "governance": {
+    "adr_session_log_drive_id": "1CeABLFFYW10ZChbWa1di4LPsdix66HaV",
+    "pull_request_url": "https://github.com/gscunha-22/bioplatform/pull/30",
+    "branch": "feature/interop-lakehouse-vps-infra",
+    "test_suite_status": "363/363 PASSING",
+    "security_scan_status": "0 LEAKS"
+  }
+}

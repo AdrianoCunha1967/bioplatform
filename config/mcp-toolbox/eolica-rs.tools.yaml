@@ -1,0 +1,93 @@
+# ==============================================================================
+# Google GenAI MCP Toolbox for Databases — Configuração Eólica RS
+# Servidor de Banco: VPS Hostinger (srv2094389)
+# ==============================================================================
+# AVISO DE CORREÇÃO CANÔNICA:
+# A porta 54329 pertence ao rootless dockerd de aiops.
+# O MCP Toolbox da BioPlatform conecta ESTRITAMENTE na porta 54330
+# e na database bioplatform_semantic com role de menor privilégio.
+# ==============================================================================
+
+kind: source
+name: bioplatform_pg
+type: postgres
+host: 127.0.0.1
+port: 54330
+database: bioplatform_semantic
+user: ro_cliente_eolica_rs
+password: ${PG_PASSWORD_EOLICA_RS}
+---
+kind: tool
+name: listar_condicionantes_projeto
+type: postgres-sql
+source: bioplatform_pg
+description: "Lista as condicionantes ambientais ativas e prazos para o empreendimento de eólica."
+statement: |
+  SELECT
+    codigo_condicionante,
+    descricao,
+    orgao_emissor,
+    numero_licenca,
+    fase_licenciamento,
+    status_cumprimento,
+    prazo_vencimento
+  FROM semantic.v_condicionantes
+  ORDER BY prazo_vencimento ASC;
+---
+kind: tool
+name: buscar_evidencias_por_termo
+type: postgres-sql
+source: bioplatform_pg
+description: "Busca evidências documentais curadas no acervo do empreendimento por termo textual."
+parameters:
+  - name: termo_busca
+    type: string
+    description: "Termo textual ou palavra-chave para pesquisa documental"
+    required: true
+statement: |
+  SELECT
+    sha256,
+    nome_arquivo,
+    trecho_conteudo,
+    score_relevancia,
+    condicionante_vinculada
+  FROM semantic.v_acervo_curado
+  WHERE termo_busca @@ plainto_tsquery('portuguese', $1)
+  LIMIT 10;
+---
+kind: tool
+name: buscar_acervo_hibrido
+type: postgres-sql
+source: bioplatform_pg
+description: "Executa busca híbrida avançada (texto full-text PT-BR + vetorial HNSW) no acervo."
+parameters:
+  - name: termo_texto
+    type: string
+    description: "Texto para matching semântico/lexical"
+    required: true
+  - name: limite_resultados
+    type: integer
+    description: "Número máximo de resultados a retornar"
+    required: false
+    default: 5
+statement: |
+  SELECT
+    chunk_id,
+    ativo_sha256,
+    conteudo_texto,
+    score_hibrido
+  FROM semantic.buscar_acervo_hibrido($1, $1, NULL, COALESCE($2, 5));
+---
+kind: tool
+name: listar_itens_pendentes_validacao_humana
+type: postgres-sql
+source: bioplatform_pg
+description: "Identifica condicionantes que ainda não possuem evidências documentadas no acervo."
+statement: |
+  SELECT
+    codigo_condicionante,
+    descricao,
+    prazo_vencimento
+  FROM semantic.v_condicionantes
+  WHERE status_cumprimento = 'PENDENTE_VALIDACAO'
+  ORDER BY prazo_vencimento ASC;

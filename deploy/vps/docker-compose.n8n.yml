@@ -1,0 +1,46 @@
+# ==============================================================================
+# BioPlatform_ — Stack de Automação n8n Local na VPS Hostinger (srv2094389)
+# ==============================================================================
+# AVISO CRÍTICO DE SEGURANÇA E ISOLAMENTO MULTIAGENTE:
+# 1. A porta 54329 pertence EXCLUSIVAMENTE ao usuário 'aiops'.
+#    NUNCA aponte tráfego, containers ou variáveis para a porta 54329!
+# 2. O n8n local opera na porta 5678 com bind estrito em 127.0.0.1 (loopback).
+# 3. Integração com o PostgreSQL ocorre via 127.0.0.1:54330 com role 'ro_n8n_integrator'.
+# 4. Integração com o Lakehouse MCP Server ocorre via http://127.0.0.1:8088/mcp.
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  n8n-bioplatform:
+    image: docker.n8n.io/n8nio/n8n:1.75.2
+    container_name: bioplatform-n8n
+    restart: unless-stopped
+    ports:
+      # Exposição estrita em 127.0.0.1 para evitar exposição pública direta
+      - "127.0.0.1:5678:5678"
+    environment:
+      - N8N_HOST=127.0.0.1
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=${N8N_WEBHOOK_URL:-http://127.0.0.1:5678/}
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?N8N_ENCRYPTION_KEY obrigatoria no .env (gere com openssl rand -hex 32)}
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168
+      - N8N_METRICS=true
+      - GENERIC_TIMEZONE=America/Sao_Paulo
+      - TZ=America/Sao_Paulo
+      # Endpoint do servidor MCP da BioPlatform_ (Onda 1 / Lakehouse)
+      - BIOPLATFORM_MCP_SSE_URL=http://127.0.0.1:8088/mcp
+    volumes:
+      - ${N8N_DATA_HOST_DIR:-/home/biodev/volumes/n8n_data}:/home/node/.n8n
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '2.0'

@@ -1,0 +1,51 @@
+# ==============================================================================
+# BioPlatform_ — Infraestrutura Local da VPS Hostinger (srv2094389)
+# ==============================================================================
+# AVISO CRÍTICO DE SEGURANÇA E ISOLAMENTO MULTIAGENTE:
+# 1. A porta 54329 pertence EXCLUSIVAMENTE ao rootless dockerd do usuário 'aiops'.
+#    NUNCA aponte tráfego, containers ou MCP Toolbox para 54329!
+# 2. O stack canônico da BioPlatform (banco quente semântico) opera na porta 54330
+#    sob a custódia do usuário 'biodev' em 127.0.0.1:54330.
+# 3. O PostgreSQL expõe apenas a interface de loopback local (127.0.0.1) e NUNCA 0.0.0.0.
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  bioplatform-pgvector-v2:
+    # Fixado na versão oficial verificada 0.8.7 com PostgreSQL 17 (permite override por digest verificado)
+    image: ${PGVECTOR_IMAGE:-pgvector/pgvector:0.8.7-pg17}
+    container_name: bioplatform-pgvector-v2
+    restart: unless-stopped
+    ports:
+      # Exposição ESTRITA em 127.0.0.1 para evitar exposição pública pela internet
+      - "127.0.0.1:54330:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bioplatform_semantic}
+      POSTGRES_USER: ${POSTGRES_USER:-biodev_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Senha obrigatoria no .env}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ${PGDATA_HOST_DIR:-/home/biodev/volumes/pgvector_data}:/var/lib/postgresql/data
+      - ./config/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./config/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    command: >
+      postgres
+        -c config_file=/etc/postgresql/postgresql.conf
+        -c hba_file=/etc/postgresql/pg_hba.conf
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U ${POSTGRES_USER:-biodev_admin}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '2.0'

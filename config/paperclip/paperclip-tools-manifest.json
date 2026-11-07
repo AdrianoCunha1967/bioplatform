@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "provider": "biolaw-lakehouse-mcp",
+  "endpoint": {
+    "type": "sse",
+    "url": "http://127.0.0.1:8088/mcp",
+    "fallback_stdio": "python3 config/mcp-toolbox/lakehouse_mcp_server.py --transport stdio"
+  },
+  "security": {
+    "zero_arbitrary_sql": true,
+    "enforce_tenant_isolation": true,
+    "rbac_roles": ["ro_cliente_eolica_rs", "ro_cliente_pch_rs", "ro_interno_auditoria"],
+    "port_restriction": "Acesso estrito a 127.0.0.1:8088 e 127.0.0.1:54330. Porta 54329 (aiops) intocável."
+  },
+  "tools": [
+    {
+      "name": "consultar_catalogo",
+      "description": "Consulta metadados e status de arquivos de acervo ambiental no catálogo analítico do BigQuery.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "description": "Hash SHA-256 de 64 caracteres do documento para busca exata."
+          },
+          "empreendimento": {
+            "type": "string",
+            "description": "Código do empreendimento (ex: EOL-RS-002, EOL-RS-003, PCH-RS-001)."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Quantidade máxima de registros a retornar (1 a 50).",
+            "default": 10
+          }
+        }
+      }
+    },
+    {
+      "name": "consultar_conformidade",
+      "description": "Consulta o quadro de conformidade e auditoria de condicionantes ambientais FEPAM.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "empreendimento": {
+            "type": "string",
+            "description": "Código do empreendimento a filtrar (ex: EOL-RS-002)."
+          }
+        }
+      }
+    },
+    {
+      "name": "consultar_metricas_dedup",
+      "description": "Consulta métricas analíticas de integridade e taxas de economia por deduplicação de storage.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "buscar_trechos_semanticos",
+      "description": "Executa busca vetorial HNSW por similaridade de cosseno em trechos textuais curados no PostgreSQL 54330.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query_embedding": {
+            "type": "array",
+            "items": { "type": "number" },
+            "description": "Vetor de embedding numérico (1024 dimensões) para busca por proximidade."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Número de trechos mais relevantes a retornar (1 a 20).",
+            "default": 5
+          }
+        },
+        "required": ["query_embedding"]
+      }
+    }
+  ]
+}

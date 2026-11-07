@@ -1,0 +1,27 @@
+# ==============================================================================
+# Google GenAI MCP Toolbox for Databases — Catálogo Semântico Geral (OSI)
+# ==============================================================================
+kind: source
+name: bioplatform_semantic_db
+type: postgres
+host: 127.0.0.1
+port: 54330
+database: bioplatform_semantic
+user: ro_interno_auditoria
+password: ${PG_PASSWORD_AUDITORIA}
+---
+kind: tool
+name: auditar_status_geral_empreendimentos
+type: postgres-sql
+source: bioplatform_semantic_db
+description: "Retorna o panorama geral de conformidade de todos os empreendimentos licenciados."
+statement: |
+  SELECT
+    e.codigo_empreendimento,
+    e.nome,
+    e.setor,
+    COUNT(c.codigo_condicionante) AS total_condicionantes,
+    COUNT(*) FILTER (WHERE c.status_cumprimento = 'CUMPRIDA') AS total_cumpridas
+  FROM core.empreendimentos e
+  LEFT JOIN core.condicionantes c ON e.codigo_empreendimento = c.codigo_empreendimento
+  GROUP BY e.codigo_empreendimento, e.nome, e.setor;

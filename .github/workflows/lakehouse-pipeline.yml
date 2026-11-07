@@ -1,0 +1,94 @@
+name: Lakehouse Pipeline & VPS Infrastructure Validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      execute_remote_wave1:
+        description: 'Disparar Ingestão no Runner da VPS'
+        required: false
+        default: true
+        type: boolean
+      golden_set:
+        description: 'Golden Set (GS-01, GS-02, GS-03, canonical)'
+        required: false
+        default: 'GS-01'
+        type: string
+      limit:
+        description: 'Limite de arquivos a processar'
+        required: false
+        default: '100'
+        type: string
+      condicionante:
+        description: 'Código da Condicionante Ambiental'
+        required: false
+        default: 'COND-ESP-01'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate-lakehouse-and-iac:
+    name: Validate Lakehouse Contracts and VPS IaC
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install google-auth google-api-python-client requests psycopg
+
+      - name: Run Lakehouse & VPS IaC Tests
+        run: |
+          python -m unittest discover -s tests/lakehouse
+          python -m unittest discover -s tests/vps
+
+  remote-vps-wave1-execution:
+    name: Remote VPS Wave 1 Execution
+    needs: validate-lakehouse-and-iac
+    if: ${{ github.event.inputs.execute_remote_wave1 == 'true' || github.event.inputs.execute_remote_wave1 == true }}
+    runs-on: [self-hosted, vps, hostinger]
+    steps:
+      - name: Checkout dispatched immutable commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify release gate status
+        run: |
+          python3 -c "
+          import json, sys
+          with open('STATUS.json') as f:
+              st = json.load(f)
+          print('Estado de ativacao operacional:', st.get('operations_activated', False))
+          "
+
+      - name: Run Lakehouse Streaming Ingestion on VPS (Zero Disk Footprint)
+        run: |
+          /home/biodev/workspace/bioplatform/.venv-lakehouse/bin/python pipelines/lakehouse/ingestor_acervo_lakehouse.py \
+            --golden-set ${{ github.event.inputs.golden_set || 'GS-01' }} \
+            --limit ${{ github.event.inputs.limit || '100' }} \
+            --condicionante ${{ github.event.inputs.condicionante || 'COND-ESP-01' }}
+
+      - name: Verify Catalog Count
+        run: |
+          /home/biodev/workspace/bioplatform/.venv-lakehouse/bin/python pipelines/lakehouse/verifiers/check_catalogo_count.py
+
+      - name: Run Independent Verifier
+        run: |
+          /home/biodev/workspace/bioplatform/.venv-lakehouse/bin/python pipelines/lakehouse/verifiers/biolaw_lakehouse_onda1_verify.py

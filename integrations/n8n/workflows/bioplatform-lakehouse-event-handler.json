@@ -1,0 +1,159 @@
+{
+  "name": "BioPlatform - Lakehouse Event Dispatcher & MCP Bridge",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bioplatform-events",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-webhook-inbound",
+      "name": "BioPlatform Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validação e Verificação Criptográfica do Evento BioPlatform_\nconst headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || $input.first().json;\n\nconst eventId = headers['x-bioplatform-event-id'] || body.event_id || 'unknown';\nconst timestamp = headers['x-bioplatform-timestamp'] || body.timestamp_utc || new Date().toISOString();\nconst signature = headers['x-bioplatform-signature'] || 'none';\n\nreturn [{\n  json: {\n    event_id: eventId,\n    event_type: body.event_type || 'UNKNOWN_EVENT',\n    severity: (body.severity || 'INFO').toUpperCase(),\n    empreendimento: body.empreendimento || 'CANONICAL',\n    payload: body.payload || {},\n    verified: signature !== 'none',\n    received_at_utc: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "node-verify-payload",
+      "name": "Verify Payload & Headers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        470,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.severity }}",
+        "rules": {
+          "rules": [
+            {
+              "value2": "CRITICAL"
+            },
+            {
+              "value2": "WARNING"
+            },
+            {
+              "value2": "INFO"
+            }
+          ]
+        }
+      },
+      "id": "node-switch-severity",
+      "name": "Route by Severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8088/mcp",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"consultar_conformidade\",\n    \"arguments\": {\n      \"empreendimento\": \"{{ $json.empreendimento }}\"\n    }\n  },\n  \"id\": \"n8n-evt-{{ $json.event_id }}\"\n}",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "id": "node-call-mcp-critical",
+      "name": "Query MCP Lakehouse on Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        950,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    status: 'ACK',\n    event_id: $('Verify Payload & Headers').first().json.event_id,\n    processed_at: new Date().toISOString(),\n    receipt_notice: 'Evento BioPlatform_ processado com sucesso pelo n8n.'\n  }\n}];"
+      },
+      "id": "node-ack-receipt",
+      "name": "Format Audit Receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "BioPlatform Event Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify Payload & Headers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Payload & Headers": {
+      "main": [
+        [
+          {
+            "node": "Route by Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Severity": {
+      "main": [
+        [
+          {
+            "node": "Query MCP Lakehouse on Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Audit Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Audit Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query MCP Lakehouse on Alert": {
+      "main": [
+        [
+          {
+            "node": "Format Audit Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

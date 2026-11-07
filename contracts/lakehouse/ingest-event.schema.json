@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LakehouseIngestEvent",
+  "type": "object",
+  "required": [
+    "sha256",
+    "target_gcs_uri",
+    "file_name",
+    "relative_path",
+    "size_bytes",
+    "source_tag",
+    "empreendimento",
+    "condicionante",
+    "ingested_at",
+    "is_deduplicated",
+    "upload_status"
+  ],
+  "properties": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Hash SHA-256 canônico com exatamente 64 caracteres hexadecimais em minúsculo"
+    },
+    "target_gcs_uri": {
+      "type": "string",
+      "pattern": "^gs://biolaw-acervo-lake-prd/by-sha256/[a-f0-9]{64}(\\.[a-zA-Z0-9]+)?$",
+      "description": "URI imutável no Cloud Storage"
+    },
+    "file_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "relative_path": {
+      "type": "string"
+    },
+    "size_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "extension": {
+      "type": "string"
+    },
+    "mime_type": {
+      "type": "string"
+    },
+    "source_tag": {
+      "type": "string",
+      "minLength": 1
+    },
+    "empreendimento": {
+      "type": "string",
+      "minLength": 1
+    },
+    "condicionante": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ingested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "is_deduplicated": {
+      "type": "boolean"
+    },
+    "upload_status": {
+      "type": "string",
+      "enum": [
+        "PENDING",
+        "UPLOADED",
+        "ALREADY_EXISTS_IN_GCS",
+        "SKIPPED_DEDUPLICATED",
+        "DRY_RUN_OK"
+      ]
+    },
+    "bq_status": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

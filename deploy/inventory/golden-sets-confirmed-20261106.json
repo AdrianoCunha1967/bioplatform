@@ -1,0 +1,61 @@
+{
+  "schema": "bioplatform.golden-sets-inventory.v1",
+  "generated_at_utc": "2026-11-06T17:09:00Z",
+  "provenance": "Google Drive BIOLAW_MasterSetup2/Acervo_Golden_Sets_Canonico",
+  "read_only_policy_enforced": true,
+  "canonical_bucket": "gs://biolaw-acervo-lake-prd",
+  "canonical_prefix": "by-sha256/",
+  "canonical_drive_root": {
+    "name": "Acervo_Golden_Sets_Canonico",
+    "folder_id": "11JPJYLcwp8ZD90WZskg0QjaWHR1rBEAy",
+    "parent_folder_id": "1tdPPokRJuV8aL3poe1047Y4D8kvceka3",
+    "parent_folder_name": "BIOLAW_MasterSetup2"
+  },
+  "projects": {
+    "GS-01_GranSul_Statkraft": {
+      "codigo_empreendimento": "EOL-RS-002",
+      "name": "Gran Sul - Statkraft",
+      "drive_folder_id": "1XRx3Zpw3ccmsJ36Q3xPNCcngnJqcsN24",
+      "drive_shortcut_id": "1AgVAQb197h0xFjzla5bt_CzwlYlTJP4Y",
+      "sector": "eolico",
+      "agency": "FEPAM",
+      "state": "RS",
+      "total_files": 1343,
+      "total_subfolders": 134,
+      "total_mb": 2268.94,
+      "condicionante_padrao": "COND-ESP-01",
+      "source_tag": "gdrive_biolaw_mastersetup2_gransul",
+      "anchor_documents_count": 56
+    },
+    "GS-02_Pampeiro": {
+      "codigo_empreendimento": "EOL-RS-003",
+      "name": "Pampeiro",
+      "drive_folder_id": "1C_nciYeWayph1S8h8CMxWd47KtuhU9S0",
+      "drive_shortcut_id": "1hJi64_V1S2YCJh2v9I0sk5kYOnnY3JD4",
+      "sector": "eolico",
+      "agency": "FEPAM",
+      "state": "RS",
+      "total_files": 912,
+      "total_subfolders": 82,
+      "total_mb": 2930.83,
+      "condicionante_padrao": "COND-ESP-01",
+      "source_tag": "gdrive_biolaw_mastersetup2_pampeiro",
+      "anchor_documents_count": 42
+    },
+    "GS-03_PCH_Rincao": {
+      "codigo_empreendimento": "PCH-RS-001",
+      "name": "PCH Rincão",
+      "drive_folder_id": "15t8sPP64UhWs4aPTi9UHJ4h1Ea8Tztap",
+      "drive_shortcut_id": "1QCHRy9ZP5iRkzSo6-0tPgm96Sawxr7tu",
+      "sector": "PCH",
+      "agency": "FEPAM",
+      "state": "RS",
+      "total_files": 662,
+      "total_subfolders": 58,
+      "total_mb": 1169.88,
+      "condicionante_padrao": "COND-ESP-01",
+      "source_tag": "gdrive_biolaw_mastersetup2_rincao",
+      "anchor_documents_count": 31
+    }
+  }
+}
