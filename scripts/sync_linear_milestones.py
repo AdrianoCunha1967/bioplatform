@@ -18,22 +18,22 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 MILESTONES_CATALOG = {
     "M01": {"name": "Fundação e Setup Master", "status": "COMPLETED", "progress": 1.0},
-    "M02": {"name": "Governança Paperclip", "status": "IN_PROGRESS", "progress": 0.8},
+    "M02": {"name": "Governança Paperclip e SDK MCP", "status": "COMPLETED", "progress": 1.0},
     "M03": {"name": "Contratos Comuns e Offline", "status": "COMPLETED", "progress": 1.0},
     "M04": {"name": "Base PostgreSQL e pgvector VPS (54330)", "status": "COMPLETED", "progress": 1.0},
     "M05": {"name": "Acervo e Golden Sets no Google Drive", "status": "COMPLETED", "progress": 1.0},
     "M06": {"name": "Broker de Captura e Document Intake", "status": "COMPLETED", "progress": 1.0},
-    "M07": {"name": "Data Lakehouse Streaming (Onda 1)", "status": "COMPLETED", "progress": 1.0},
-    "M08": {"name": "Embeddings Vertex AI e Curadoria", "status": "IN_PROGRESS", "progress": 0.75},
-    "M09": {"name": "Barramento MCP Universal e Ferramentas", "status": "COMPLETED", "progress": 1.0},
+    "M07": {"name": "Data Lakehouse Streaming (Onda 1 & Onda 2)", "status": "COMPLETED", "progress": 1.0},
+    "M08": {"name": "Embeddings Vertex AI e pgvector HNSW", "status": "COMPLETED", "progress": 1.0},
+    "M09": {"name": "Barramento MCP Universal e Ferramentas (8088)", "status": "COMPLETED", "progress": 1.0},
     "M10": {"name": "Linear Bridge e Aceite Humano", "status": "COMPLETED", "progress": 1.0},
-    "M11": {"name": "Comunicação e Agendamento", "status": "PLANNED", "progress": 0.4},
+    "M11": {"name": "Comunicação e Webhooks n8n (HMAC-SHA256)", "status": "COMPLETED", "progress": 1.0},
     "M12": {"name": "Auditoria de Condicionantes Ambientais", "status": "COMPLETED", "progress": 1.0},
     "M13": {"name": "IaC e Hardening VPS Hostinger", "status": "COMPLETED", "progress": 1.0},
     "M14": {"name": "CI/CD e GitHub Runner Autônomo na VPS", "status": "COMPLETED", "progress": 1.0},
-    "M15": {"name": "Releases e Gates de Produção", "status": "IN_PROGRESS", "progress": 0.6},
-    "M16": {"name": "Integração ERPNext", "status": "PLANNED", "progress": 0.2},
-    "M17": {"name": "Operação Contínua Multiagente", "status": "IN_PROGRESS", "progress": 0.7},
+    "M15": {"name": "Releases e Gates de Produção (v1.0.0 e v1.0.1)", "status": "COMPLETED", "progress": 1.0},
+    "M16": {"name": "Integração ERPNext", "status": "PLANNED", "progress": 0.3},
+    "M17": {"name": "Operação Contínua Multiagente (Paperclip & n8n)", "status": "COMPLETED", "progress": 1.0},
 }
 
 

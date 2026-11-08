@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "1.0.0",
+  "company": {
+    "name": "Biolaw Consultoria Ambiental",
+    "prefix": "BIO",
+    "active": true
+  },
+  "mcp_connection": {
+    "sse_url": "http://127.0.0.1:8088/mcp",
+    "fallback_stdio": "python3 config/mcp-toolbox/lakehouse_mcp_server.py --transport stdio",
+    "port": 8088,
+    "security_enforcement": "Sem SQL arbitrário. Acesso estrito por ferramentas JSON-RPC 2.0."
+  },
+  "agents_and_goals": [
+    {
+      "agent_id": "biozero",
+      "name": "BioZero",
+      "role": "Coordenação Geral e Negócio Ambiental",
+      "model": "gpt-5.4-mini",
+      "allowed_tools": ["consultar_catalogo", "consultar_conformidade", "consultar_metricas_dedup"],
+      "goals": [
+        {
+          "goal_id": "BIO-GOAL-01",
+          "title": "Acompanhamento Executivo da Conformidade dos Parques Eólicos e PCHs",
+          "description": "Consultar periodicamente a view de auditoria de condicionantes (EOL-RS-002, EOL-RS-003, PCH-RS-001) e emitir alertas executivos no Linear e Slack caso surjam pendências.",
+          "priority": "HIGH",
+          "cadence": "DAILY"
+        }
+      ]
+    },
+    {
+      "agent_id": "bio_setup",
+      "name": "Bio_Setup",
+      "role": "Análise Técnica e Proposição Regulatória",
+      "model": "gpt-5.4-mini",
+      "allowed_tools": ["consultar_catalogo", "consultar_conformidade", "consultar_metricas_dedup"],
+      "goals": [
+        {
+          "goal_id": "BIO-GOAL-02",
+          "title": "Validação Técnica de Licenças de Instalação e Operação (FEPAM)",
+          "description": "Cruzar os termos de licença dos Golden Sets com as métricas de cumprimento de condicionantes ambientais.",
+          "priority": "MEDIUM",
+          "cadence": "WEEKLY"
+        }
+      ]
+    },
+    {
+      "agent_id": "codex",
+      "name": "Codex / Claude Code",
+      "role": "Engenharia de Dados e Pesquisa Vetorial",
+      "model": "claude-3-7-sonnet / codex",
+      "allowed_tools": ["consultar_catalogo", "consultar_conformidade", "consultar_metricas_dedup", "buscar_trechos_semanticos"],
+      "goals": [
+        {
+          "goal_id": "BIO-GOAL-03",
+          "title": "Busca Semântica e Indexação Contínua no PostgreSQL 54330",
+          "description": "Localizar trechos textuais curados de PBAs e relatórios ambientais por proximidade vetorial (índice HNSW pgvector 1024 dimensões).",
+          "priority": "HIGH",
+          "cadence": "ON_DEMAND"
+        }
+      ]
+    },
+    {
+      "agent_id": "gavillon",
+      "name": "Gavillon",
+      "role": "Projetor de Pesquisa e Síntese de Conteúdo",
+      "model": "grok / gemini-3-flash",
+      "allowed_tools": ["consultar_catalogo", "buscar_trechos_semanticos"],
+      "goals": [
+        {
+          "goal_id": "BIO-GOAL-04",
+          "title": "Projeção Resumida de Pareceres e Notificações FEPAM",
+          "description": "Gerar resumos executivos curtos (512 caracteres) e longos (2048 caracteres) a partir das evidências do acervo.",
+          "priority": "MEDIUM",
+          "cadence": "EVENT_DRIVEN"
+        }
+      ]
+    }
+  ]
+}

@@ -137,14 +137,16 @@
   },
   "governance": {
     "adr_session_log_drive_id": "1CeABLFFYW10ZChbWa1di4LPsdix66HaV",
-    "release": "v1.0.1",
-    "main_branch_commit": "22af483a6b92e9ca376cec7f1ba2f1655dca7b13",
+    "release": "v1.0.2",
+    "main_branch_commit": "08968f60a101d4795beeffb4928dbb51d1c8498b",
+    "linear_milestones_progress": "95.88% (16/17 concluídos)",
     "consolidated_prs": [
       "https://github.com/gscunha-22/bioplatform/pull/30",
-      "https://github.com/gscunha-22/bioplatform/pull/31"
+      "https://github.com/gscunha-22/bioplatform/pull/31",
+      "https://github.com/gscunha-22/bioplatform/pull/32"
     ],
     "branch": "main",
-    "test_suite_status": "367/367 PASSING",
+    "test_suite_status": "370/370 PASSING",
     "security_scan_status": "0 LEAKS"
   }
 }

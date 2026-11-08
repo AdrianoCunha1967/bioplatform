@@ -1,0 +1,28 @@
+[Unit]
+Description=BioPlatform Lakehouse MCP Server (Dual-Mode SSE & STDIO)
+After=network.target postgresql.service
+Documentation=https://github.com/gscunha-22/bioplatform
+
+[Service]
+Type=simple
+User=biodev
+Group=biodev
+WorkingDirectory=/home/biodev/workspace/bioplatform
+ExecStart=/home/biodev/workspace/bioplatform/.venv-lakehouse/bin/python config/mcp-toolbox/lakehouse_mcp_server.py --transport sse --host 127.0.0.1 --port 8088
+Restart=always
+RestartSec=5s
+
+# Restrições de segurança e privilégio mínimo
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/biodev/workspace/bioplatform/.bioplatform
+NoNewPrivileges=true
+PrivateTmp=true
+
+# Variáveis de ambiente operacionais
+Environment=BIOPLATFORM_PG_PORT=54330
+Environment=BIOPLATFORM_PG_USER=ro_interno_auditoria
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
