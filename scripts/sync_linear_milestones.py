@@ -32,7 +32,7 @@ MILESTONES_CATALOG = {
     "M13": {"name": "IaC e Hardening VPS Hostinger", "status": "COMPLETED", "progress": 1.0},
     "M14": {"name": "CI/CD e GitHub Runner Autônomo na VPS", "status": "COMPLETED", "progress": 1.0},
     "M15": {"name": "Releases e Gates de Produção (v1.0.0 e v1.0.1)", "status": "COMPLETED", "progress": 1.0},
-    "M16": {"name": "Integração ERPNext", "status": "PLANNED", "progress": 0.3},
+    "M16": {"name": "Integração ERPNext", "status": "COMPLETED", "progress": 1.0},
     "M17": {"name": "Operação Contínua Multiagente (Paperclip & n8n)", "status": "COMPLETED", "progress": 1.0},
 }
 
