@@ -192,9 +192,49 @@ def tool_buscar_acervo_hibrido(termo: str, empreendimento: Optional[str] = None,
         conn.close()
 
 
+def tool_buscar_trechos_semanticos(query_embedding: List[float], limit: int = 5) -> Dict[str, Any]:
+    """Busca vetorial por similaridade de cosseno usando índice HNSW no pgvector (127.0.0.1:54330)."""
+    conn = get_pg_connection()
+    if not conn:
+        return {
+            "status": "OFFLINE_OR_UNAVAILABLE",
+            "message": "PostgreSQL 127.0.0.1:54330 indisponível offline.",
+            "results": [],
+        }
+
+    try:
+        vec_str = "[" + ",".join(str(x) for x in query_embedding) + "]"
+        with conn.cursor() as cur:
+            query = """
+                SELECT id, document_sha256, chunk_index, empreendimento, file_name, conteudo_texto,
+                       1 - (embedding <=> %s::vector) AS score_similaridade
+                FROM rag.curadoria_embeddings
+                ORDER BY embedding <=> %s::vector
+                LIMIT %s;
+            """
+            cur.execute(query, (vec_str, vec_str, min(limit, 20)))
+            results = []
+            for row in cur.fetchall():
+                results.append({
+                    "id": row[0],
+                    "sha256": row[1],
+                    "chunk_index": row[2],
+                    "empreendimento": row[3],
+                    "file_name": row[4],
+                    "conteudo_texto": row[5],
+                    "score_similaridade": float(row[6]),
+                })
+            return {"status": "SUCCESS", "total": len(results), "results": results}
+    except Exception as exc:
+        return {"status": "ERROR", "error": str(exc)}
+    finally:
+        conn.close()
+
+
+
 TOOLS_DEFINITIONS = [
     {
-        "name": "consultar_catalogo_lakehouse",
+        "name": "consultar_catalogo",
         "description": "Consulta objetos catalogados no Data Lakehouse (BigQuery biolaw_lakehouse.catalogo_ingestao_pilot) por hash SHA-256 ou código de empreendimento.",
         "inputSchema": {
             "type": "object",
@@ -206,7 +246,19 @@ TOOLS_DEFINITIONS = [
         },
     },
     {
-        "name": "auditar_conformidade_condicionantes",
+        "name": "consultar_catalogo_lakehouse",
+        "description": "Alias legado para consultar_catalogo no Data Lakehouse BigQuery.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "sha256": {"type": "string", "description": "Hash SHA-256 do arquivo"},
+                "empreendimento": {"type": "string", "description": "Código do empreendimento"},
+                "limit": {"type": "integer", "description": "Limite de registros"},
+            },
+        },
+    },
+    {
+        "name": "consultar_conformidade",
         "description": "Audita o estado de cumprimento das condicionantes ambientais a partir da view analítica vw_auditoria_conformidade_condicionantes.",
         "inputSchema": {
             "type": "object",
@@ -216,9 +268,36 @@ TOOLS_DEFINITIONS = [
         },
     },
     {
-        "name": "obter_metricas_deduplicacao",
+        "name": "auditar_conformidade_condicionantes",
+        "description": "Alias legado para consultar_conformidade.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "empreendimento": {"type": "string", "description": "Código do empreendimento"},
+            },
+        },
+    },
+    {
+        "name": "consultar_metricas_dedup",
         "description": "Retorna o panorama global de deduplicação física e lógica, objetos únicos e economia de armazenamento no Cloud Storage.",
         "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "obter_metricas_deduplicacao",
+        "description": "Alias legado para consultar_metricas_dedup.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "buscar_trechos_semanticos",
+        "description": "Busca vetorial por similaridade de cosseno usando índice HNSW no pgvector (127.0.0.1:54330) em trechos curados.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["query_embedding"],
+            "properties": {
+                "query_embedding": {"type": "array", "items": {"type": "number"}, "description": "Vetor de embedding (1024 dimensões)"},
+                "limit": {"type": "integer", "description": "Limite de resultados (padrão 5)"},
+            },
+        },
     },
     {
         "name": "buscar_acervo_hibrido",
@@ -263,16 +342,21 @@ def handle_request(req: Dict[str, Any]) -> Dict[str, Any]:
         tool_name = params.get("name")
         args = params.get("arguments", {})
 
-        if tool_name == "consultar_catalogo_lakehouse":
+        if tool_name in ("consultar_catalogo", "consultar_catalogo_lakehouse"):
             res = tool_consultar_catalogo(
                 sha256=args.get("sha256"),
                 empreendimento=args.get("empreendimento"),
                 limit=args.get("limit", 10),
             )
-        elif tool_name == "auditar_conformidade_condicionantes":
+        elif tool_name in ("consultar_conformidade", "auditar_conformidade_condicionantes"):
             res = tool_auditar_conformidade(empreendimento=args.get("empreendimento"))
-        elif tool_name == "obter_metricas_deduplicacao":
+        elif tool_name in ("consultar_metricas_dedup", "obter_metricas_deduplicacao"):
             res = tool_metricas_deduplicacao()
+        elif tool_name in ("buscar_trechos_semanticos", "buscar_semantico"):
+            res = tool_buscar_trechos_semanticos(
+                query_embedding=args.get("query_embedding", []),
+                limit=args.get("limit", 5),
+            )
         elif tool_name == "buscar_acervo_hibrido":
             res = tool_buscar_acervo_hibrido(
                 termo=args.get("termo", ""),

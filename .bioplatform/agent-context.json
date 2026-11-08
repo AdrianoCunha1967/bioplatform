@@ -135,18 +135,38 @@
       }
     }
   },
+  "client_integrations": {
+    "cursor": {
+      "config_path": ".cursor/mcp.json",
+      "transport": ["sse", "stdio"],
+      "status": "ready"
+    },
+    "cloud_code_vscode": {
+      "config_path": ".vscode/mcp.json",
+      "transport": ["sse", "stdio"],
+      "users": ["Adriano", "Guilherme"],
+      "status": "ready"
+    },
+    "claude_code_codex": {
+      "config_path": "config/mcp-toolbox/claude_code_mcp.json",
+      "transport": ["sse", "stdio"],
+      "users": ["Guilherme", "Antigravity"],
+      "status": "ready"
+    }
+  },
   "governance": {
     "adr_session_log_drive_id": "1CeABLFFYW10ZChbWa1di4LPsdix66HaV",
-    "release": "v1.0.2",
-    "main_branch_commit": "08968f60a101d4795beeffb4928dbb51d1c8498b",
-    "linear_milestones_progress": "95.88% (16/17 concluídos)",
+    "release": "v1.0.3",
+    "main_branch_commit": "4e55585",
+    "linear_milestones_progress": "100.0% (17/17 concluídos)",
     "consolidated_prs": [
       "https://github.com/gscunha-22/bioplatform/pull/30",
       "https://github.com/gscunha-22/bioplatform/pull/31",
-      "https://github.com/gscunha-22/bioplatform/pull/32"
+      "https://github.com/gscunha-22/bioplatform/pull/32",
+      "https://github.com/gscunha-22/bioplatform/pull/35"
     ],
     "branch": "main",
-    "test_suite_status": "370/370 PASSING",
+    "test_suite_status": "374/374 PASSING",
     "security_scan_status": "0 LEAKS"
   }
 }

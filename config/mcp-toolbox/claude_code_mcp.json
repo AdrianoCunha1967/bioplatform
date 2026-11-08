@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "biolaw-lakehouse-mcp": {
+      "command": "python3",
+      "args": [
+        "config/mcp-toolbox/lakehouse_mcp_server.py",
+        "--transport",
+        "stdio"
+      ],
+      "env": {
+        "BIOPLATFORM_PG_PORT": "54330",
+        "BIOPLATFORM_PG_USER": "ro_cliente_eolica_rs"
+      }
+    },
+    "biolaw-lakehouse-sse": {
+      "url": "http://127.0.0.1:8088/mcp"
+    }
+  }
+}
