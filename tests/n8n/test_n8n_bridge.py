@@ -7,7 +7,7 @@ Testes unitários da ponte de integração n8n, HMAC, despacho de eventos e isol
 import json
 import os
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from integrations.communications.notifier import EventDispatcher, PlatformEvent
 from integrations.n8n.bridge import N8nBridgeClient, get_n8n_bridge
@@ -17,12 +17,30 @@ class N8nBridgeTests(unittest.TestCase):
 
     def setUp(self):
         self.secret = "test-secret-key-12345"
-        self.webhook_url = "https://gavi22.app.n8n.cloud/webhook/test-events"
+        # Domínio reservado (RFC 2606): nunca resolve, nunca atinge o n8n de produção.
+        self.webhook_url = "https://n8n.invalid/webhook/test-events"
+
+        # Bloqueio de rede: qualquer tentativa de HTTP real faz o teste falhar.
+        urlopen_patcher = patch(
+            "integrations.n8n.bridge.urllib.request.urlopen",
+            side_effect=AssertionError("Teste tentou fazer requisição HTTP real ao n8n"),
+        )
+        urlopen_patcher.start()
+        self.addCleanup(urlopen_patcher.stop)
+
+        # Poster falso padrão: registra as chamadas e simula entrega bem-sucedida.
+        self.posted_calls = []
+
+        def fake_poster(url, data, headers, timeout):
+            self.posted_calls.append({"url": url, "data": data, "headers": headers, "timeout": timeout})
+            return {"success": True, "status_code": 200, "response_body": '{"status": "ok"}', "error": None}
+
         self.client = N8nBridgeClient(
             webhook_url=self.webhook_url,
             secret_key=self.secret,
             timeout_seconds=2.0,
             max_retries=3,
+            http_poster=fake_poster,
         )
 
     def test_compute_and_verify_signature(self):
@@ -136,8 +154,15 @@ class N8nBridgeTests(unittest.TestCase):
         receipt = self.client.dispatch_event(event)
         receipt_str = json.dumps(receipt)
 
-        # O segredo em texto puro NUNCA deve estar no recibo
+        # O despacho passou pelo poster falso, sem rede real
+        self.assertEqual(len(self.posted_calls), 1)
+        self.assertEqual(self.posted_calls[0]["url"], self.webhook_url)
+        self.assertTrue(receipt["delivered"])
+        self.assertTrue(receipt["has_signature"])
+
+        # O segredo em texto puro NUNCA deve estar no recibo nem nos cabeçalhos enviados
         self.assertNotIn(self.secret, receipt_str)
+        self.assertNotIn(self.secret, json.dumps(self.posted_calls[0]["headers"]))
 
     def test_n8n_workflow_template_schema(self):
         template_path = os.path.join(
